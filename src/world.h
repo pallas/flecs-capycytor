@@ -3,10 +3,8 @@
 #pragma once
 #ifndef FC_WORLD_H
 #define FC_WORLD_H
+#include "types.h"
 
-#include <stdbool.h>
-
-typedef struct _object PyObject;
 bool register_World(PyObject *module);
 
 #endif//FC_WORLD_H
