@@ -6,6 +6,7 @@
 
 #include <stdbool.h>
 
+#include "entity.h"
 #include "os_api.h"
 #include "world.h"
 
@@ -29,6 +30,7 @@ PyInit__core(void) {
     && register_OsApi(module) // must be first
 
     && register_World(module)
+    && register_Entity(module)
     )) return module;
 
     Py_CLEAR(module);

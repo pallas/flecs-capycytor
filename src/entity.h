@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: MIT */
+/* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
+#pragma once
+#ifndef FC_ENTITY_H
+#define FC_ENTITY_H
+#include "types.h"
+
+bool register_Entity(PyObject *module);
+
+ecs_id_t to_Entity(PyObject *self);
+#define to_Entity(SELF) ((SELF) ? (to_Entity)((SELF)) : 0)
+
+PyObject* Entity_make(PyObject *world, ecs_id_t id);
+
+#endif//FC_ENTITY_H
