@@ -39,7 +39,46 @@ World_dealloc(World_t *self) {
     Py_CLEAR(type);
 }
 
+static void
+test_system(ecs_iter_t *iter) {
+    printf("thread=%lu stage=%d count=%d\n",
+        PyThread_get_thread_ident(),
+        ecs_stage_get_id(iter->world),
+        iter->count
+        );
+}
+
+static PyObject *
+World_test(World_t *self, PyObject *unused) {
+    ecs_world_t *world = self->world;
+
+    ECS_IMPORT(world, FlecsPipeline);
+    ECS_TAG(world, Test);
+
+    ecs_entity_t system = ecs_entity(world, {
+        .name = "TestSystem",
+    });
+    ecs_add_pair(world, system, EcsDependsOn, EcsOnUpdate);
+
+    ecs_system_init(world, &(ecs_system_desc_t){
+        .entity = system,
+        .query.terms = {
+            { .id = Test, }
+        },
+        .callback = test_system,
+        .multi_threaded = true,
+    });
+
+    ecs_bulk_new_w_id(world, Test, 10000);
+    ecs_set_threads(world, 100);
+    ecs_progress(world, 0);
+    ecs_set_threads(world, 1);
+
+    Py_RETURN_NONE;
+}
+
 static PyMethodDef World_methods[] = {
+    { "test", (PyCFunction)World_test, METH_NOARGS },
     { NULL },
 };
 

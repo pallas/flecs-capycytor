@@ -14,6 +14,7 @@ def test_world():
     import flecs_capycytor as fc
     world = fc.World()
     print(world)
+    print(world.test())
     del world
 
 #
