@@ -1,2 +1,6 @@
-def hello() -> str:
-    return "Hello from flecs-capycytor!"
+# SPDX-License-Identifier: MIT
+# Author: Derrick Lyndon Pallas <derrick@pallas.us>
+
+from ._core import __version__
+
+#

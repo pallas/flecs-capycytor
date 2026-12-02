@@ -36,5 +36,26 @@ url = "https://raw.githubusercontent.com/SanderMertens/flecs/{version}/"
 "flecs.h" = "distr/flecs.h"
 "LICENSE" = "LICENSE"
 
+[[tool.setuptools.ext-modules]]
+name = "flecs_capycytor._core"
+include-dirs = [ "vendor/flecs/" ]
+depends = [
+	"pyproject.toml",
+	"vendor/flecs/flecs.h",
+]
+sources = [
+	"src/core.c",
+	"vendor/flecs/flecs.c",
+]
+
 [tool.poe.tasks]
 vendor = { script = "scripts.vendor:main" }
+
+[tool.uv]
+cache-keys = [
+	{ file = "pyproject.toml" },
+	{ file = "setup.py" },
+	{ file = "src/core.c" },
+	{ file = "vendor/**/*.h" },
+	{ file = "vendor/**/*.c" },
+]
