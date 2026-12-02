@@ -6,6 +6,7 @@
 
 #include <stdbool.h>
 
+#include "os_api.h"
 #include "world.h"
 
 static struct PyModuleDef module_def = {
@@ -25,6 +26,7 @@ PyInit__core(void) {
 
     if ((module
     && register_Version(module)
+    && register_OsApi(module)
     && register_World(module)
     )) return module;
 
