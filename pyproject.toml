@@ -26,3 +26,15 @@ dev = [
     "pytest>=9.2.0",
     "pytest-benchmark>=5.3.1",
 ]
+
+[tool.vendor.flecs]
+version = "v4.2.0"
+url = "https://raw.githubusercontent.com/SanderMertens/flecs/{version}/"
+
+[tool.vendor.flecs.files]
+"flecs.c" = "distr/flecs.c"
+"flecs.h" = "distr/flecs.h"
+"LICENSE" = "LICENSE"
+
+[tool.poe.tasks]
+vendor = { script = "scripts.vendor:main" }
