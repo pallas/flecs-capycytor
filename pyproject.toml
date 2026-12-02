@@ -49,6 +49,7 @@ depends = [
 ]
 sources = [
 	"src/core.c",
+	"src/world.c",
 	"vendor/flecs/flecs.c",
 ]
 
@@ -59,7 +60,8 @@ vendor = { script = "scripts.vendor:main" }
 cache-keys = [
 	{ file = "pyproject.toml" },
 	{ file = "setup.py" },
-	{ file = "src/core.c" },
+	{ file = "src/*.h" },
+	{ file = "src/*.c" },
 	{ file = "vendor/**/*.h" },
 	{ file = "vendor/**/*.c" },
 ]

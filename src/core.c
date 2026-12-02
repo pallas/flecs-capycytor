@@ -6,6 +6,8 @@
 
 #include <stdbool.h>
 
+#include "world.h"
+
 static struct PyModuleDef module_def = {
     PyModuleDef_HEAD_INIT,
     .m_name = "_core",
@@ -23,6 +25,7 @@ PyInit__core(void) {
 
     if ((module
     && register_Version(module)
+    && register_World(module)
     )) return module;
 
     Py_CLEAR(module);

@@ -10,4 +10,10 @@ def test_version():
     from importlib.metadata import version
     assert fc.__version__ == version("flecs-capycytor")
 
+def test_world():
+    import flecs_capycytor as fc
+    world = fc.World()
+    print(world)
+    del world
+
 #
