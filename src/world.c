@@ -28,6 +28,20 @@ World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
     return NULL;
 }
 
+static PyObject*
+World_enter(PyObject *self, PyObject *unused) {
+    return Py_NewRef(self);
+}
+
+static PyObject*
+World_exit(World_t *self, PyObject *unused) {
+    if (self->world) {
+        ecs_fini(self->world);
+        self->world = NULL;
+    }
+    Py_RETURN_NONE;
+}
+
 static void
 World_dealloc(World_t *self) {
     if (self->world)
@@ -48,7 +62,7 @@ test_system(ecs_iter_t *iter) {
         );
 }
 
-static PyObject *
+static PyObject*
 World_test(World_t *self, PyObject *unused) {
     ecs_world_t *world = self->world;
 
@@ -79,6 +93,8 @@ World_test(World_t *self, PyObject *unused) {
 
 static PyMethodDef World_methods[] = {
     { "test", (PyCFunction)World_test, METH_NOARGS },
+    { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
+    { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
     { NULL },
 };
 

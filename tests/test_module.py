@@ -12,9 +12,7 @@ def test_version():
 
 def test_world():
     import flecs_capycytor as fc
-    world = fc.World()
-    print(world)
-    print(world.test())
-    del world
-
+    with fc.World() as world:
+        print(world)
+        print(world.test())
 #
