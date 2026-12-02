@@ -26,7 +26,8 @@ PyInit__core(void) {
 
     if ((module
     && register_Version(module)
-    && register_OsApi(module)
+    && register_OsApi(module) // must be first
+
     && register_World(module)
     )) return module;
 
