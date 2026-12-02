@@ -14,6 +14,14 @@ typedef struct World_t {
     ecs_world_t *world;
 } World_t;
 
+inline
+ecs_world_t *
+(to_World)(PyObject *self) {
+    return (self && PyObject_TypeCheck(self, World_type))
+        ? ((World_t *)self)->world
+        : NULL;
+}
+
 static PyObject*
 World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
     World_t *self = (World_t *)PyType_GenericAlloc(World_type, 0);

@@ -6,5 +6,7 @@
 #include "types.h"
 
 bool register_World(PyObject *module);
+ecs_world_t *to_World(PyObject *self);
+#define to_World(SELF) ((SELF) ? (to_World)((SELF)) : NULL)
 
 #endif//FC_WORLD_H
