@@ -27,6 +27,9 @@ dev = [
     "pytest-benchmark>=5.3.1",
 ]
 
+[bdist_wheel]
+py_limited_api = "cp315"
+
 [tool.vendor.flecs]
 version = "v4.2.0"
 url = "https://raw.githubusercontent.com/SanderMertens/flecs/{version}/"
