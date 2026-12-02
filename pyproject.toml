@@ -42,6 +42,7 @@ include-dirs = [ "vendor/flecs/" ]
 depends = [
 	"pyproject.toml",
 	"vendor/flecs/flecs.h",
+	"vendor/flecs/flecs_config.h",
 ]
 sources = [
 	"src/core.c",
