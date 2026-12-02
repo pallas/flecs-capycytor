@@ -1,0 +1,15 @@
+[project]
+name = "flecs-capycytor"
+version = "0.1.0"
+license-files = [ "LICENSE", "vendor/**/LICENSE*" ]
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Derrick Pallas", email = "derrick@pallas.us" }
+]
+requires-python = ">=3.15"
+dependencies = []
+
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
