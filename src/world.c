@@ -6,6 +6,7 @@
 #include <flecs.h>
 
 #include "world.h"
+#include "entity.h"
 
 static PyTypeObject *World_type = NULL;
 
@@ -100,10 +101,24 @@ World_test(World_t *self, PyObject *unused) {
     Py_RETURN_NONE;
 }
 
+static PyObject*
+World_entity(World_t *self, PyObject *unused) {
+    ecs_world_t *world = self->world;
+
+    ecs_entity_t id = ecs_new(world);
+    PyObject *entity = Entity_make((PyObject *)self, id);
+    if (entity)
+        return entity;
+
+    ecs_delete(world, id);
+    return NULL;
+}
+
 static PyMethodDef World_methods[] = {
     { "test", (PyCFunction)World_test, METH_NOARGS },
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
+    { "entity", (PyCFunction)World_entity, METH_NOARGS },
     { NULL },
 };
 
