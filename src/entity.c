@@ -30,7 +30,11 @@ PyObject*
 Entity_make(PyObject *world, ecs_entity_t entity) {
     Entity_t *self = (Entity_t *)PyType_GenericAlloc(Entity_type, 0);
     if (!self)
-        return NULL;
+        return PyErr_Format(PyExc_RuntimeError
+            , "Failed to initalize %N in %R"
+            , Entity_type
+            , world
+            );
 
     self->world = Py_NewRef(world);
     self->entity = entity;
@@ -57,25 +61,24 @@ Entity_id(Entity_t *self, PyObject *unused) {
 #define CHECK_TO_WORLD(self) ({ \
     Entity_t *__self = (self); \
     ecs_world_t *__world = to_World(__self->world); \
-    if (!__world) return PyErr_Format(PyExc_ReferenceError \
-        , "%R belongs to finalized world %R" \
+    if (!__world) return (void*)PyErr_Format(PyExc_ReferenceError \
+        , "%R belongs to finalized %R" \
         , __self \
         , __self->world \
         ); \
     __world; \
 })
 
+static ecs_world_t*
+check_to_world(Entity_t *self) {
+    return CHECK_TO_WORLD(self);
+}
+
 static PyObject*
 Entity_clear(Entity_t *self, PyObject *unused) {
     ecs_world_t *world = CHECK_TO_WORLD(self);
     ecs_clear(world, self->entity);
     return Py_NewRef((PyObject *)self);
-}
-
-static PyObject*
-Entity_is_alive(Entity_t *self, PyObject *unused) {
-    ecs_world_t *world = to_World(self->world);
-    return PyBool_FromLong(world && ecs_is_alive(world, self->entity));
 }
 
 static PyObject*
@@ -89,13 +92,105 @@ Entity_delete(Entity_t *self, PyObject *unused) {
     Py_RETURN_NONE;
 }
 
+static PyObject*
+Entity_G_id(Entity_t *self, void *closure) {
+    return PyLong_FromUnsignedLongLong(ecs_strip_generation(self->entity));
+}
+
+static PyObject*
+Entity_G_version(Entity_t *self, void *closure) {
+    return PyLong_FromUnsignedLongLong(ecs_get_version(self->entity));
+}
+
+static int
+Entity_S_version(Entity_t *self, PyObject *value, void *closure) {
+    ecs_world_t *world = check_to_world(self);
+    if (!world)
+        return ~0;
+
+    uint32_t version = 0;
+    if (PyLong_AsUInt32(value, &version))
+        return ~0;
+
+    if (!ecs_is_alive(world, self->entity))
+        return ~(uintptr_t)PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    self->entity = ECS_GENERATION_SET(self->entity, version);
+    ecs_set_version(world, self->entity);
+    return 0;
+}
+
+static PyObject*
+Entity_G_valid(Entity_t *self, void *closure) {
+    ecs_world_t *world = to_World(self->world);
+    return (PyBool_FromLong(true
+        && world
+        && ecs_is_valid(world, self->entity)
+        ));
+}
+
+static PyObject*
+Entity_G_alive(Entity_t *self, void *closure) {
+    ecs_world_t *world = CHECK_TO_WORLD(self);
+    return PyBool_FromLong(ecs_is_alive(world, self->entity));
+}
+
+static PyObject*
+Entity_G_exists(Entity_t *self, void *closure) {
+    ecs_world_t *world = CHECK_TO_WORLD(self);
+    return PyBool_FromLong(world && ecs_exists(world, self->entity));
+}
+
+static PyObject*
+Entity_G_enabled(Entity_t *self, void *closure) {
+    ecs_world_t *world = CHECK_TO_WORLD(self);
+    return (PyBool_FromLong(true
+        && world
+        && ecs_is_alive(world, self->entity)
+        && !ecs_has_id(world, self->entity, EcsDisabled)
+        ));
+}
+
+static int
+Entity_S_enabled(Entity_t *self, PyObject *value, void *closure) {
+    if (!value)
+        return ~(uintptr_t)PyErr_Format(PyExc_TypeError
+            , "Cannot delete `enabled` from %R in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    int enable = PyObject_IsTrue(value);
+    if (enable < 0)
+        return -1;
+
+    ecs_world_t *world = check_to_world(self);
+    if (!world)
+        return ~0;
+
+    ecs_enable(world, self->entity, enable);
+    return 0;
+}
+
 #undef CHECK_TO_WORLD
 
 static PyMethodDef Entity_methods[] = {
-    { "id", (PyCFunction)Entity_id, METH_NOARGS },
     { "clear", (PyCFunction)Entity_clear, METH_NOARGS },
-    { "is_alive", (PyCFunction)Entity_is_alive, METH_NOARGS },
     { "delete", (PyCFunction)Entity_delete, METH_NOARGS },
+    { NULL },
+};
+
+static PyGetSetDef Entity_getset[] = {
+    { "id", (getter)Entity_G_id, },
+    { "version", (getter)Entity_G_version, (setter)Entity_S_version },
+    { "valid", (getter)Entity_G_valid, },
+    { "alive", (getter)Entity_G_alive, },
+    { "exists", (getter)Entity_G_exists, },
+    { "enabled", (getter)Entity_G_enabled, (setter)Entity_S_enabled },
     { NULL },
 };
 
@@ -106,6 +201,7 @@ static /* const */ PySlot Entity_slots[] = {
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Entity_dealloc),
     PySlot_STATIC_DATA(Py_tp_methods, Entity_methods),
+    PySlot_STATIC_DATA(Py_tp_getset, Entity_getset),
     PySlot_END,
 };
 

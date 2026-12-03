@@ -1,35 +1,182 @@
 # SPDX-License-Identifier: MIT
 # Author: Derrick Lyndon Pallas <derrick@pallas.us>
 
+import pytest
+
 def test_new_entity():
     import flecs_capycytor as fc
     with fc.World() as world:
-        es = list(map(lambda i: world.entity(), range(10)))
+        es = list(map(lambda i: world.entity(), range(4)))
         for e in es:
-            assert(e.is_alive())
+            assert(e.alive)
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
+
+def test_versioned_entity():
+    import flecs_capycytor as fc
+    with fc.World() as world:
+        es = list(map(lambda i: world.entity(), range(4)))
+        for e in es:
+            assert(e.alive)
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
+            e.version = e.version + 1
+            assert(e.alive)
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
+    for e in es:
+        assert(not e.valid)
+        with pytest.raises(ReferenceError):
+            e.version = e.version + 1
 
 def test_clear_entity():
     import flecs_capycytor as fc
     with fc.World() as world:
-        es = list(map(lambda i: world.entity().clear(), range(10)))
+        es = list(map(lambda i: world.entity().clear(), range(4)))
         for e in es:
-            assert(e.is_alive())
+            assert(e.alive)
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
 
 def test_delete_entity():
     import flecs_capycytor as fc
     with fc.World() as world:
-        es = list(map(lambda i: world.entity(), range(10)))
+        es = list(map(lambda i: world.entity(), range(4)))
         for e in es:
-            assert(e.is_alive())
-            e.delete();
-            assert(not e.is_alive())
+            assert(e.alive)
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
+
+            e.delete()
+            assert(not e.valid)
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+            })
+
+def test_recycled_entity():
+    import flecs_capycytor as fc
+    with fc.World() as world:
+        e = world.entity()
+        assert(e.alive)
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "alive": e.alive,
+            "exists": e.exists,
+            "enabled": e.enabled,
+        })
+
+        e.delete()
+        assert(not e.valid)
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+        })
+
+        f = world.entity()
+        print({
+            "id": f.id,
+            "version": f.version,
+            "valid": f.valid,
+            "alive": f.alive,
+            "exists": f.exists,
+            "enabled": f.enabled,
+        })
+
+        assert(e.id == f.id)
+        assert(e.version != f.version)
+
+def test_enable_disable_entity():
+    import flecs_capycytor as fc
+    with fc.World() as world:
+        es = list(map(lambda i: world.entity(), range(4)))
+        for e in es:
+            assert(e.alive)
+            assert(e.enabled)
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
+
+            e.enabled = False;
+            assert(e.alive)
+            assert(not e.enabled);
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
+
+            e.enabled = True;
+            assert(e.alive)
+            assert(e.enabled);
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
+
+            with pytest.raises(TypeError):
+                del e.enabled
 
 def test_orphaned_entity():
     import flecs_capycytor as fc
     with fc.World() as world:
-        es = list(map(lambda i: world.entity(), range(10)))
+        es = list(map(lambda i: world.entity(), range(4)))
 
     for e in es:
-        assert(not e.is_alive())
+        assert(not e.valid)
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+        })
+
+        with pytest.raises(ReferenceError):
+            e.enabled = False
 
 #
