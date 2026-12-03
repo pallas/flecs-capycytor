@@ -43,10 +43,6 @@ Entity_dealloc(Entity_t *self) {
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
 
-    ecs_world_t *world = to_World(self->world);
-    if (world)
-        ecs_delete(world, self->id);
-
     Py_CLEAR(self->world);
     release((PyObject *)self);
     Py_CLEAR(type);
