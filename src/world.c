@@ -107,6 +107,49 @@ World_entity(World_t *self, PyObject *unused) {
     ecs_world_t *world = self->world;
 
     ecs_entity_t entity = ecs_new(world);
+    if (!entity)
+        return PyErr_Format(PyExc_RuntimeError
+            , "Failed to initalize %N in %R"
+            , Entity_type
+            , self
+            );
+
+    PyObject *object = Entity_make((PyObject *)self, entity);
+    if (object)
+        return object;
+
+    ecs_delete(world, entity);
+    return NULL;
+}
+
+static PyObject*
+World_entity_id(World_t *self, PyObject *arg) {
+    ecs_world_t *world = self->world;
+
+    uint32_t value = 0;
+    if (PyLong_AsUInt32(arg, &value))
+        return NULL;
+
+    ecs_id_t id = ecs_strip_generation(value);
+    if (ecs_is_valid(world, id))
+        return PyErr_Format(PyExc_ValueError
+            , "%N #%S already alive in %R"
+            , Entity_type
+            , arg
+            , self
+            );
+
+    ecs_entity_t entity = x_ecs_get_any(world, id) ?: id;
+    ecs_make_alive(world, entity);
+
+    if (!ecs_is_valid(world, entity))
+        return PyErr_Format(PyExc_RuntimeError
+            , "Failed to initialize %N #%S in %R"
+            , Entity_type
+            , arg
+            , self
+            );
+
     PyObject *object = Entity_make((PyObject *)self, entity);
     if (object)
         return object;
@@ -120,6 +163,7 @@ static PyMethodDef World_methods[] = {
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
     { "entity", (PyCFunction)World_entity, METH_NOARGS },
+    { "entity_id", (PyCFunction)World_entity_id, METH_O },
     { NULL },
 };
 

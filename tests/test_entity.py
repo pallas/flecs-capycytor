@@ -18,6 +18,51 @@ def test_new_entity():
                 "enabled": e.enabled,
             })
 
+def test_fixed_id_entity():
+    import flecs_capycytor as fc
+    with fc.World() as world:
+        es = list(map(lambda i: world.entity_id(i+10000), range(4)))
+        for e in es:
+            assert(e.alive)
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
+
+def test_fixed_id_in_use():
+    import flecs_capycytor as fc
+    with fc.World() as world:
+        e = world.entity()
+        assert(e.alive)
+        with pytest.raises(ValueError):
+            world.entity_id(e.id)
+
+        e.delete()
+        assert(not e.valid)
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+        })
+
+        f = world.entity_id(e.id)
+        assert(f.valid)
+        assert(not e.valid)
+        print({
+            "id": f.id,
+            "version": f.version,
+            "valid": f.valid,
+            "alive": f.alive,
+            "exists": f.exists,
+            "enabled": f.enabled,
+        })
+        assert(e.id == f.id)
+        assert(e.version != f.version)
+
 def test_versioned_entity():
     import flecs_capycytor as fc
     with fc.World() as world:
