@@ -5,6 +5,7 @@
 #define FC_ENTITY_H
 #include "types.h"
 
+extern PyTypeObject *Entity_type;
 bool register_Entity(PyObject *module);
 
 ecs_id_t to_Entity(PyObject *self);

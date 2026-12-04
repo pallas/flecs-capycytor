@@ -8,7 +8,7 @@
 #include "world.h"
 #include "entity.h"
 
-static PyTypeObject *World_type = NULL;
+PyTypeObject *World_type = NULL;
 
 typedef struct World_t {
     PyObject_HEAD

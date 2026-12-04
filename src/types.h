@@ -6,6 +6,7 @@
 #include <stdbool.h>
 
 typedef struct _object PyObject;
+typedef struct _typeobject PyTypeObject;
 
 typedef struct ecs_world_t ecs_world_t;
 typedef struct World_t World_t;
