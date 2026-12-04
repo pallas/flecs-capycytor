@@ -46,13 +46,14 @@ depends = [
 	"pyproject.toml",
 	"vendor/flecs/flecs.h",
 	"vendor/flecs/flecs_config.h",
+	"vendor/flecs/x-flecs.h",
 ]
 sources = [
 	"src/core.c",
 	"src/entity.c",
 	"src/os_api.c",
 	"src/world.c",
-	"vendor/flecs/flecs.c",
+	"vendor/flecs/x-flecs.c",
 ]
 
 [tool.poe.tasks]

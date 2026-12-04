@@ -7,6 +7,7 @@
 
 #include "world.h"
 #include "entity.h"
+#include "x-flecs.h"
 
 PyTypeObject *World_type = NULL;
 
