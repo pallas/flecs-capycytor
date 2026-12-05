@@ -5,7 +5,12 @@ build/
 dist/
 wheels/
 *.egg-info
+src/**/*.so
 
 # Virtual environments
 .venv
 .python-version
+uv.lock
+
+# backup files
+*~
