@@ -15,25 +15,25 @@ PyTypeObject *Entity_type = NULL;
 typedef struct Entity_t {
     PyObject_HEAD
     PyObject *world;
-    ecs_id_t id;
+    ecs_entity_t entity;
 } Entity_t;
 
 inline
-ecs_id_t
+ecs_entity_t
 (to_Entity)(PyObject *self) {
     return (self && PyObject_TypeCheck(self, Entity_type))
-        ? ((Entity_t *)self)->id
+        ? ((Entity_t *)self)->entity
         : 0;
 }
 
 PyObject*
-Entity_make(PyObject *world, ecs_id_t id) {
+Entity_make(PyObject *world, ecs_entity_t entity) {
     Entity_t *self = (Entity_t *)PyType_GenericAlloc(Entity_type, 0);
     if (!self)
         return NULL;
 
     self->world = Py_NewRef(world);
-    self->id = id;
+    self->entity = entity;
 
     return (PyObject *)self;
 }
@@ -51,7 +51,7 @@ Entity_dealloc(Entity_t *self) {
 
 static PyObject*
 Entity_id(Entity_t *self, PyObject *unused) {
-    return PyLong_FromUnsignedLongLong(self->id);
+    return PyLong_FromUnsignedLongLong(ecs_strip_generation(self->entity));
 }
 
 #define CHECK_TO_WORLD(self) ({ \
@@ -68,21 +68,21 @@ Entity_id(Entity_t *self, PyObject *unused) {
 static PyObject*
 Entity_clear(Entity_t *self, PyObject *unused) {
     ecs_world_t *world = CHECK_TO_WORLD(self);
-    ecs_clear(world, self->id);
+    ecs_clear(world, self->entity);
     return Py_NewRef((PyObject *)self);
 }
 
 static PyObject*
 Entity_is_alive(Entity_t *self, PyObject *unused) {
     ecs_world_t *world = to_World(self->world);
-    return PyBool_FromLong(world && ecs_is_alive(world, self->id));
+    return PyBool_FromLong(world && ecs_is_alive(world, self->entity));
 }
 
 static PyObject*
 Entity_delete(Entity_t *self, PyObject *unused) {
     ecs_world_t *world = to_World(self->world);
     if (world) {
-        ecs_delete(world, self->id);
+        ecs_delete(world, self->entity);
         Py_CLEAR(self->world);
     }
 

@@ -106,12 +106,12 @@ static PyObject*
 World_entity(World_t *self, PyObject *unused) {
     ecs_world_t *world = self->world;
 
-    ecs_entity_t id = ecs_new(world);
-    PyObject *entity = Entity_make((PyObject *)self, id);
-    if (entity)
-        return entity;
+    ecs_entity_t entity = ecs_new(world);
+    PyObject *object = Entity_make((PyObject *)self, entity);
+    if (object)
+        return object;
 
-    ecs_delete(world, id);
+    ecs_delete(world, entity);
     return NULL;
 }
 

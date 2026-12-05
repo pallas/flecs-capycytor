@@ -8,9 +8,9 @@
 extern PyTypeObject *Entity_type;
 bool register_Entity(PyObject *module);
 
-ecs_id_t to_Entity(PyObject *self);
+ecs_entity_t to_Entity(PyObject *self);
 #define to_Entity(SELF) ((SELF) ? (to_Entity)((SELF)) : 0)
 
-PyObject* Entity_make(PyObject *world, ecs_id_t id);
+PyObject* Entity_make(PyObject *world, ecs_entity_t entity);
 
 #endif//FC_ENTITY_H
