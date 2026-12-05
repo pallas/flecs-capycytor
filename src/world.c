@@ -34,9 +34,11 @@ World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
     if (self->world)
         return (PyObject *)self;
 
-    PyErr_SetString(PyExc_RuntimeError, "ecs_mini failed");
     Py_CLEAR(self);
-    return NULL;
+    return PyErr_Format(PyExc_RuntimeError
+        , "Failed to initialize %N"
+        , World_type
+        );
 }
 
 static PyObject*
