@@ -276,4 +276,53 @@ def test_named_entity():
         with pytest.raises(ValueError):
             world.entity().name = "harry"
 
+def test_aliased_entity():
+    with fc.World() as world:
+        e = world.entity()
+
+        assert(e.alive)
+        assert(e.alias is None)
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "alias": e.alias,
+        })
+
+        e.alias = "tom"
+        assert(e.alias == "tom")
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "alias": e.alias,
+        })
+
+        with pytest.raises(ValueError):
+            world.entity().alias = "tom"
+
+        e.alias = "jerry"
+        assert(e.alias == "jerry")
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "alias": e.alias,
+        })
+
+        world.entity().alias = "tom"
+        with pytest.raises(ValueError):
+            world.entity().alias = "jerry"
+
+        del e.alias
+        assert(e.alias is None)
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "alias": e.alias,
+        })
+
+        world.entity().alias = "jerry"
+
 #

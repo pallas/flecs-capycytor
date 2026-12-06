@@ -231,6 +231,65 @@ Entity_S_name(Entity_t *self, PyObject *value, void *closure) {
     return 0;
 }
 
+static PyObject*
+Entity_G_alias(Entity_t *self, void *closure) {
+    ecs_world_t *world = CHECK_TO_WORLD(self);
+
+    if (!ecs_is_alive(world, self->entity))
+        return PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    const char *alias = x_ecs_get_alias(world, self->entity);
+    if (alias)
+        return PyUnicode_FromString(alias);
+
+    Py_RETURN_NONE;
+}
+
+static int
+Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
+    ecs_world_t *world = check_to_world(self);
+    if (!world)
+        return ~0;
+
+    if (!ecs_is_alive(world, self->entity))
+        return ~(uintptr_t)PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    if (!value || Py_IsNone(value)) {
+        ecs_set_alias(world, self->entity, NULL);
+    } else {
+        const char *alias = PyUnicode_AsUTF8AndSize(value, NULL);
+        if (!alias)
+            return ~0;
+
+        ecs_entity_t entity = x_ecs_lookup_alias(world, alias);
+
+        if (!entity) {
+            ecs_set_alias(world, self->entity, alias);
+        } else if (entity != self->entity) {
+            char *path = ecs_get_path(world, entity);
+            PyErr_Format(PyExc_ValueError
+                , "Cannot set %R alias to %U, owned by .%s in %R"
+                , self
+                , value
+                , path ?: alias
+                , self->world
+                );
+            ecs_os_free(path);
+            return ~0;
+        }
+    }
+
+    return 0;
+}
+
 
 #undef CHECK_TO_WORLD
 
@@ -241,6 +300,7 @@ static PyMethodDef Entity_methods[] = {
 };
 
 static PyGetSetDef Entity_getset[] = {
+    { "alias", (getter)Entity_G_alias, (setter)Entity_S_alias },
     { "alive", (getter)Entity_G_alive },
     { "enabled", (getter)Entity_G_enabled, (setter)Entity_S_enabled },
     { "exists", (getter)Entity_G_exists },
