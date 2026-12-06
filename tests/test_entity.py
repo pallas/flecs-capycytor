@@ -2,9 +2,9 @@
 # Author: Derrick Lyndon Pallas <derrick@pallas.us>
 
 import pytest
+import flecs_capycytor as fc
 
 def test_new_entity():
-    import flecs_capycytor as fc
     with fc.World() as world:
         es = list(map(lambda i: world.entity(), range(4)))
         for e in es:
@@ -19,7 +19,6 @@ def test_new_entity():
             })
 
 def test_fixed_id_entity():
-    import flecs_capycytor as fc
     with fc.World() as world:
         es = list(map(lambda i: world.entity_id(i+10000), range(4)))
         for e in es:
@@ -34,7 +33,6 @@ def test_fixed_id_entity():
             })
 
 def test_fixed_id_in_use():
-    import flecs_capycytor as fc
     with fc.World() as world:
         e = world.entity()
         assert(e.alive)
@@ -64,7 +62,6 @@ def test_fixed_id_in_use():
         assert(e.version != f.version)
 
 def test_versioned_entity():
-    import flecs_capycytor as fc
     with fc.World() as world:
         es = list(map(lambda i: world.entity(), range(4)))
         for e in es:
@@ -93,7 +90,6 @@ def test_versioned_entity():
             e.version = e.version + 1
 
 def test_clear_entity():
-    import flecs_capycytor as fc
     with fc.World() as world:
         es = list(map(lambda i: world.entity().clear(), range(4)))
         for e in es:
@@ -108,7 +104,6 @@ def test_clear_entity():
             })
 
 def test_delete_entity():
-    import flecs_capycytor as fc
     with fc.World() as world:
         es = list(map(lambda i: world.entity(), range(4)))
         for e in es:
@@ -131,7 +126,6 @@ def test_delete_entity():
             })
 
 def test_recycled_entity():
-    import flecs_capycytor as fc
     with fc.World() as world:
         e = world.entity()
         assert(e.alive)
@@ -166,7 +160,6 @@ def test_recycled_entity():
         assert(e.version != f.version)
 
 def test_enable_disable_entity():
-    import flecs_capycytor as fc
     with fc.World() as world:
         es = list(map(lambda i: world.entity(), range(4)))
         for e in es:
@@ -209,7 +202,6 @@ def test_enable_disable_entity():
                 del e.enabled
 
 def test_orphaned_entity():
-    import flecs_capycytor as fc
     with fc.World() as world:
         es = list(map(lambda i: world.entity(), range(4)))
 
