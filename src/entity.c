@@ -53,11 +53,6 @@ Entity_dealloc(Entity_t *self) {
     Py_CLEAR(type);
 }
 
-static PyObject*
-Entity_id(Entity_t *self, PyObject *unused) {
-    return PyLong_FromUnsignedLongLong(ecs_strip_generation(self->entity));
-}
-
 #define CHECK_TO_WORLD(self) ({ \
     Entity_t *__self = (self); \
     ecs_world_t *__world = to_World(__self->world); \
