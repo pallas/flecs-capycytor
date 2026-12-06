@@ -414,6 +414,66 @@ Entity_G_path(Entity_t *self, void *closure) {
     Py_RETURN_NONE;
 }
 
+static PyObject*
+Entity_G_symbol(Entity_t *self, void *closure) {
+    ecs_world_t *world = CHECK_TO_WORLD(self);
+
+    if (!ecs_is_alive(world, self->entity))
+        return PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    const char *symbol = ecs_get_symbol(world, self->entity);
+    if (symbol)
+        return PyUnicode_FromString(symbol);
+
+    Py_RETURN_NONE;
+}
+
+static int
+Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
+    ecs_world_t *world = check_to_world(self);
+    if (!world)
+        return ~0;
+
+    if (!ecs_is_alive(world, self->entity))
+        return ~(uintptr_t)PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    if (!value || Py_IsNone(value)) {
+        ecs_set_symbol(world, self->entity, NULL);
+    } else {
+        const char *symbol = PyUnicode_AsUTF8AndSize(value, NULL);
+        if (!symbol)
+            return ~0;
+
+        ecs_entity_t entity = ecs_lookup_symbol(world, symbol, false, false);
+
+        if (!entity) {
+            ecs_set_symbol(world, self->entity, symbol);
+        } else if (entity != self->entity) {
+            char *path = ecs_get_path(world, entity);
+            PyErr_Format(PyExc_ValueError
+                , "Cannot set %R symbol to %U, owned by .%s in %R"
+                , self
+                , value
+                , path ?: symbol
+                , self->world
+                );
+            ecs_os_free(path);
+            return ~0;
+        }
+    }
+
+    return 0;
+}
+
+
 #undef CHECK_TO_WORLD
 
 static PyMethodDef Entity_methods[] = {
@@ -431,6 +491,7 @@ static PyGetSetDef Entity_getset[] = {
     { "name", (getter)Entity_G_name, (setter)Entity_S_name },
     { "parent", (getter)Entity_G_parent, (setter)Entity_S_parent },
     { "path", (getter)Entity_G_path },
+    { "symbol", (getter)Entity_G_symbol, (setter)Entity_S_symbol },
     { "valid", (getter)Entity_G_valid },
     { "version", (getter)Entity_G_version, (setter)Entity_S_version },
     { NULL },

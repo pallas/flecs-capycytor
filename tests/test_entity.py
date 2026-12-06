@@ -440,4 +440,59 @@ def test_entity_family():
         assert(not s.valid)
         assert(not j.valid)
 
+def test_entity_symbols():
+    with fc.World() as world:
+        e = world.entity()
+        e.name = "earle"
+        e.symbol = "pops"
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "name": e.name,
+            "parent": e.parent,
+            "symbol": e.symbol,
+        })
+
+        m = world.entity()
+        m.name = "michael"
+        m.parent = e
+        m.symbol = "mickey"
+        print({
+            "id": m.id,
+            "version": m.version,
+            "valid": m.valid,
+            "name": m.name,
+            "parent": m.parent,
+            "symbol": m.symbol,
+        })
+        m.symbol = "michael"
+
+        f = world.entity()
+        f.name = "frank"
+        f.parent = e
+        f.symbol = "françois"
+        print({
+            "id": f.id,
+            "version": f.version,
+            "valid": f.valid,
+            "name": f.name,
+            "parent": f.parent,
+            "symbol": f.symbol,
+        })
+
+        f.symbol = "frank"
+        with pytest.raises(ValueError):
+            f.symbol = "pops"
+
+        e.clear()
+        f.symbol = "pops"
+        print({
+            "id": f.id,
+            "version": f.version,
+            "valid": f.valid,
+            "name": f.name,
+            "parent": f.parent,
+            "symbol": f.symbol,
+        })
 #
