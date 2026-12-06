@@ -473,6 +473,19 @@ Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
     return 0;
 }
 
+static PyObject*
+Entity_richcompare(Entity_t *l, Entity_t *r, int op) {
+    if ((false
+        || !PyObject_TypeCheck((PyObject *)l, Entity_type)
+        || !PyObject_TypeCheck((PyObject *)r, Entity_type)
+        )) Py_RETURN_NOTIMPLEMENTED;
+
+    switch (op) {
+        case Py_EQ: return PyBool_FromLong(Py_Is(l->world, r->world) && l->entity == r->entity);
+        case Py_NE: return PyBool_FromLong(!Py_Is(l->world, r->world) || l->entity != r->entity);
+        default: Py_RETURN_NOTIMPLEMENTED;
+    }
+}
 
 #undef CHECK_TO_WORLD
 
@@ -503,6 +516,7 @@ static /* const */ PySlot Entity_slots[] = {
     PySlot_SIZE(Py_tp_basicsize, sizeof(Entity_t)),
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Entity_dealloc),
+    PySlot_FUNC(Py_tp_richcompare, (void (*)(void))Entity_richcompare),
     PySlot_STATIC_DATA(Py_tp_methods, Entity_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Entity_getset),
     PySlot_END,
