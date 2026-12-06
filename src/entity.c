@@ -180,12 +180,12 @@ static PyMethodDef Entity_methods[] = {
 };
 
 static PyGetSetDef Entity_getset[] = {
-    { "id", (getter)Entity_G_id, },
-    { "version", (getter)Entity_G_version, (setter)Entity_S_version },
-    { "valid", (getter)Entity_G_valid, },
-    { "alive", (getter)Entity_G_alive, },
-    { "exists", (getter)Entity_G_exists, },
+    { "alive", (getter)Entity_G_alive },
     { "enabled", (getter)Entity_G_enabled, (setter)Entity_S_enabled },
+    { "exists", (getter)Entity_G_exists },
+    { "id", (getter)Entity_G_id },
+    { "valid", (getter)Entity_G_valid },
+    { "version", (getter)Entity_G_version, (setter)Entity_S_version },
     { NULL },
 };
 
