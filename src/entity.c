@@ -311,6 +311,86 @@ Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
     return 0;
 }
 
+static PyObject*
+Entity_G_parent(Entity_t *self, void *closure) {
+    ecs_world_t *world = CHECK_TO_WORLD(self);
+
+    if (!ecs_is_alive(world, self->entity))
+        return PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    ecs_entity_t parent = ecs_get_parent(world, self->entity);
+    if (parent)
+        return Entity_make(self->world, parent);
+
+    Py_RETURN_NONE;
+}
+
+static ecs_entity_t
+Entity_name_collision(ecs_world_t *world, Entity_t *self, Entity_t *at) {
+    const char *name = ecs_get_name(world, self->entity);
+    if (!name)
+        return 0;
+
+    ecs_entity_t other = ecs_lookup_child(world, at ? at->entity : 0, name);
+    if (!other || other == self->entity)
+        return 0;
+
+    char *path = ecs_get_path(world, other);
+    PyErr_Format(PyExc_ValueError
+        , "Cannot reparent %R to %R, name collision with %s in %R"
+        , self
+        , at
+        , path ?: name
+        , self->world
+        );
+    ecs_os_free(path);
+    return ~0;
+}
+
+static int
+Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
+    ecs_world_t *world = check_to_world(self);
+    if (!world)
+        return ~0;
+
+    if (!ecs_is_alive(world, self->entity))
+        return ~(uintptr_t)PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    if (!value || Py_IsNone((PyObject *)value)) {
+        if (Entity_name_collision(world, self, value))
+            return ~0;
+
+        ecs_remove_pair(world, self->entity, EcsChildOf, EcsWildcard);
+        return 0;
+    } else {
+        ecs_entity_t parent = to_Entity((World_t *)self->world, value);
+        if (!parent)
+            return ~0;
+
+        if (Entity_name_collision(world, self, value))
+            return ~0;
+
+        for (ecs_entity_t i = value->entity ; i ; i = ecs_get_parent(world, i))
+            if (i == self->entity)
+                return ~(uintptr_t)PyErr_Format(PyExc_ValueError
+                    , "%R is an ancestor of %R in %R"
+                    , self
+                    , value
+                    , self->world
+                    );
+
+        ecs_add_pair(world, self->entity, EcsChildOf, value->entity);
+        return 0;
+    }
+}
 
 #undef CHECK_TO_WORLD
 
@@ -327,6 +407,7 @@ static PyGetSetDef Entity_getset[] = {
     { "exists", (getter)Entity_G_exists },
     { "id", (getter)Entity_G_id },
     { "name", (getter)Entity_G_name, (setter)Entity_S_name },
+    { "parent", (getter)Entity_G_parent, (setter)Entity_S_parent },
     { "valid", (getter)Entity_G_valid },
     { "version", (getter)Entity_G_version, (setter)Entity_S_version },
     { NULL },

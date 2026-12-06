@@ -325,4 +325,91 @@ def test_aliased_entity():
 
         world.entity().alias = "jerry"
 
+def test_entity_family():
+    with fc.World() as world:
+        e = world.entity()
+
+        e.name = "daddy"
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "name": e.name,
+            "parent": e.parent,
+        })
+
+        with pytest.raises(TypeError):
+            e.parent = world
+
+        with pytest.raises(ValueError):
+            e.parent = e
+
+        e.parent = (p := world.entity())
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "name": e.name,
+            "parent": e.parent,
+        })
+        print({
+            "id": p.id,
+            "version": p.version,
+            "valid": p.valid,
+            "name": p.name,
+            "parent": p.parent,
+        })
+
+        p.name = "daddy"
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "name": e.name,
+            "parent": e.parent,
+        })
+        print({
+            "id": p.id,
+            "version": p.version,
+            "valid": p.valid,
+            "name": p.name,
+            "parent": p.parent,
+        })
+
+        with pytest.raises(ValueError):
+            del e.parent
+
+        p.name = "buddy"
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "name": e.name,
+            "parent": e.parent,
+        })
+        print({
+            "id": p.id,
+            "version": p.version,
+            "valid": p.valid,
+            "name": p.name,
+            "parent": p.parent,
+        })
+
+        s = world.entity()
+        s.name = "sammy"
+        s.parent = e
+
+        j = world.entity()
+        j.name = "jojo"
+        j.parent = e
+
+        with pytest.raises(ValueError):
+            j.name = "sammy"
+
+        with pytest.raises(ValueError):
+            x = world.entity()
+            x.name = "jojo"
+            x.parent = e
+
+        del e.parent
 #
