@@ -392,6 +392,28 @@ Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
     }
 }
 
+static PyObject*
+Entity_G_path(Entity_t *self, void *closure) {
+    ecs_world_t *world = CHECK_TO_WORLD(self);
+
+    if (!ecs_is_alive(world, self->entity))
+        return PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    // TODO: use PyUnicodeWriter post 3.16
+    char *path = ecs_get_path(world, self->entity);
+    if (path) {
+        PyObject *object = PyUnicode_FromString(path);
+        ecs_os_free(path);
+        return object;
+    }
+
+    Py_RETURN_NONE;
+}
+
 #undef CHECK_TO_WORLD
 
 static PyMethodDef Entity_methods[] = {
@@ -408,6 +430,7 @@ static PyGetSetDef Entity_getset[] = {
     { "id", (getter)Entity_G_id },
     { "name", (getter)Entity_G_name, (setter)Entity_S_name },
     { "parent", (getter)Entity_G_parent, (setter)Entity_S_parent },
+    { "path", (getter)Entity_G_path },
     { "valid", (getter)Entity_G_valid },
     { "version", (getter)Entity_G_version, (setter)Entity_S_version },
     { NULL },

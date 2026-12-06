@@ -330,6 +330,7 @@ def test_entity_family():
         e = world.entity()
 
         e.name = "daddy"
+        assert(e.path == "daddy")
         print({
             "id": e.id,
             "version": e.version,
@@ -361,6 +362,8 @@ def test_entity_family():
         })
 
         p.name = "daddy"
+        assert(p.path == "daddy")
+        assert(e.path == "daddy.daddy")
         print({
             "id": e.id,
             "version": e.version,
@@ -380,6 +383,8 @@ def test_entity_family():
             del e.parent
 
         p.name = "buddy"
+        assert(p.path == "buddy")
+        assert(e.path == "buddy.daddy")
         print({
             "id": e.id,
             "version": e.version,
@@ -398,10 +403,12 @@ def test_entity_family():
         s = world.entity()
         s.name = "sammy"
         s.parent = e
+        assert(s.path == "buddy.daddy.sammy")
 
         j = world.entity()
         j.name = "jojo"
         j.parent = e
+        assert(j.path == "buddy.daddy.jojo")
 
         with pytest.raises(ValueError):
             j.name = "sammy"
@@ -412,4 +419,25 @@ def test_entity_family():
             x.parent = e
 
         del e.parent
+        assert(e.path == "daddy")
+        assert(s.path == "daddy.sammy")
+        assert(j.path == "daddy.jojo")
+
+        e.parent = p
+
+        with pytest.raises(ValueError):
+            p.parent = e
+
+        with pytest.raises(ValueError):
+            p.parent = s
+
+        with pytest.raises(ValueError):
+            p.parent = j
+
+        e.delete()
+        assert(p.alive)
+        assert(not e.valid)
+        assert(not s.valid)
+        assert(not j.valid)
+
 #
