@@ -97,7 +97,7 @@ World_test(World_t *self, PyObject *unused) {
     });
 
     ecs_bulk_new_w_id(world, Test, 10000);
-    ecs_set_threads(world, 100);
+    ecs_set_threads(world, 10);
     ecs_progress(world, 0);
     ecs_set_threads(world, 1);
 
