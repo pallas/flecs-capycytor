@@ -230,4 +230,50 @@ def test_orphaned_entity():
         with pytest.raises(ReferenceError):
             e.enabled = False
 
+def test_named_entity():
+    with fc.World() as world:
+        e = world.entity()
+
+        assert(e.alive)
+        assert(e.name is None)
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "name": e.name,
+        })
+
+        e.name = "bob"
+        assert(e.alive)
+        assert(e.name == "bob")
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "name": e.name,
+        })
+
+        e.name = "dick"
+        e.name = "dick"
+        assert(e.name == "dick")
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "name": e.name,
+        })
+
+        del e.name
+        assert(e.name is None)
+        print({
+            "id": e.id,
+            "version": e.version,
+            "valid": e.valid,
+            "name": e.name,
+        })
+
+        world.entity().name = "harry"
+        with pytest.raises(ValueError):
+            world.entity().name = "harry"
+
 #
