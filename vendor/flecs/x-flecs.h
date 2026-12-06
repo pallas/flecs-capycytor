@@ -7,7 +7,7 @@
 
 FLECS_API
 ecs_entity_t x_ecs_get_any(
-    ecs_world_t *world,
+    const ecs_world_t *world,
     ecs_entity_t e);
 
 #ifndef ECS_GENERATION_SET

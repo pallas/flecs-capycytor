@@ -8,7 +8,7 @@
 #endif//flecs_entities_try_get_any
 
 ecs_entity_t x_ecs_get_any(
-    ecs_world_t *world,
+    const ecs_world_t *world,
     ecs_entity_t entity)
 {
     ecs_check(world != NULL, ECS_INVALID_PARAMETER, NULL);
