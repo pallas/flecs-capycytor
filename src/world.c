@@ -121,6 +121,10 @@ World_entity(World_t *self, PyObject *unused) {
             , self
             );
 
+    ecs_entity_t scope = ecs_get_scope(self->world);
+    if (scope)
+        ecs_add_pair(self->world, entity, EcsChildOf, scope);
+
     Entity_t *object = Entity_make(self, entity);
     if (object)
         return (PyObject *)object;
@@ -156,12 +160,42 @@ World_entity_id(World_t *self, PyObject *arg) {
             , self
             );
 
+    ecs_entity_t scope = ecs_get_scope(self->world);
+    if (scope)
+        ecs_add_pair(self->world, entity, EcsChildOf, scope);
+
     Entity_t *object = Entity_make(self, entity);
     if (object)
         return (PyObject *)object;
 
     ecs_delete(self->world, entity);
     return NULL;
+}
+
+static PyObject*
+World_G_scope(World_t *self, void *closure) {
+    ecs_entity_t entity = ecs_get_scope(self->world);
+
+    if (entity)
+        return (PyObject *)Entity_make(self, entity);
+
+    Py_RETURN_NONE;
+}
+
+static int
+World_S_scope(World_t *self, Entity_t *value, void *closure) {
+
+    if (!value || Py_IsNone((PyObject *)value)) {
+        ecs_set_scope(self->world, 0);
+        return 0;
+    }
+
+    ecs_entity_t entity = to_Entity(self, value);
+    if (!entity)
+        return ~0;
+
+    ecs_set_scope(self->world, entity);
+    return 0;
 }
 
 static PyObject*
@@ -233,6 +267,11 @@ static PyMethodDef World_methods[] = {
     { NULL },
 };
 
+static PyGetSetDef World_getset[] = {
+    { "scope", (getter)World_G_scope, (setter)World_S_scope },
+    { NULL },
+};
+
 static /* const */ PySlot World_slots[] = {
     PySlot_STATIC_DATA(Py_tp_name, "flecs_capycytor.World"),
     PySlot_STATIC_DATA(Py_tp_doc, "Flecs ECS world"),
@@ -242,6 +281,7 @@ static /* const */ PySlot World_slots[] = {
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))World_dealloc),
     PySlot_FUNC(Py_mp_subscript, (void (*)(void))World_subscript),
     PySlot_STATIC_DATA(Py_tp_methods, World_methods),
+    PySlot_STATIC_DATA(Py_tp_getset, World_getset),
     PySlot_END,
 };
 

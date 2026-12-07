@@ -18,6 +18,20 @@ def test_new_entity():
                 "enabled": e.enabled,
             })
 
+def test_scoped_entity():
+    with fc.World() as world:
+        (e := world.entity()).name = "e"
+        print(world.scope, e.path)
+        print(e)
+
+        world.scope = e
+        assert(world.scope == e)
+        print(world.scope.name)
+
+        assert(world.entity().parent == world.scope)
+        (f := world.entity()).name = "e"
+        print(world.scope, e.path)
+
 def test_fixed_id_entity():
     with fc.World() as world:
         es = list(map(lambda i: world.entity_id(i+10000), range(4)))
