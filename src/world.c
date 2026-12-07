@@ -160,6 +160,66 @@ World_entity_id(World_t *self, PyObject *arg) {
     return NULL;
 }
 
+static PyObject*
+World_subscript(World_t *self, PyObject *key) {
+    ecs_world_t *world = self->world;
+    ecs_entity_t entity = 0;
+
+    if (PyLong_Check(key)) {
+        uint64_t value = 0;
+        if (PyLong_AsUInt64(key, &value))
+            return NULL;
+
+        entity = ecs_get_alive(world, value);
+    } else if (PyUnicode_Check(key)) {
+        const char *name = PyUnicode_AsUTF8AndSize(key, NULL);
+        if (!name)
+            return NULL;
+
+        entity = ecs_lookup(world, name);
+    } else {
+        PyObject *iter = PyObject_GetIter(key);
+        if (!iter)
+            return PyErr_Format(PyExc_TypeError
+                , "Expected int | str | iter[str], got %R"
+                , key
+                );
+
+        PyObject *item;
+        while ((item = PyIter_Next(iter))) {
+            if (!PyUnicode_Check(item)) {
+                Py_DECREF(item);
+                Py_DECREF(iter);
+                return NULL;
+            }
+
+            const char *name = PyUnicode_AsUTF8AndSize(item, NULL);
+            if (!name) {
+                Py_DECREF(item);
+                Py_DECREF(iter);
+                return NULL;
+            }
+
+            entity = ecs_lookup_child(world, entity, name);
+
+            Py_DECREF(item);
+            if (!entity) {
+                PyErr_SetObject(PyExc_KeyError, key);
+                return NULL;
+            }
+        }
+        Py_DECREF(iter);
+        if (PyErr_Occurred())
+            return NULL;
+    }
+
+    if (entity)
+        return Entity_make((PyObject *)self, entity);
+
+    PyErr_SetObject(PyExc_KeyError, key);
+    return NULL;
+}
+
 static PyMethodDef World_methods[] = {
     { "test", (PyCFunction)World_test, METH_NOARGS },
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
@@ -176,6 +236,7 @@ static /* const */ PySlot World_slots[] = {
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT),
     PySlot_FUNC(Py_tp_new, (void (*)(void))World_new),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))World_dealloc),
+    PySlot_FUNC(Py_mp_subscript, (void (*)(void))World_subscript),
     PySlot_STATIC_DATA(Py_tp_methods, World_methods),
     PySlot_END,
 };

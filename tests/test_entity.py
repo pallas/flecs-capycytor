@@ -404,11 +404,19 @@ def test_entity_family():
         s.name = "sammy"
         s.parent = e
         assert(s.path == "buddy.daddy.sammy")
+        assert(world[s.path] == s)
+        assert(world[s.id] == s)
+        assert(world[s.path.split(".")] == s)
 
         j = world.entity()
         j.name = "jojo"
         j.parent = e
         assert(j.path == "buddy.daddy.jojo")
+        assert(world[j.path] == j)
+        assert(world[j.id] == j)
+        assert(world[j.path.split(".")] == j)
+
+        assert(world[s.path] != world[j.path])
 
         with pytest.raises(ValueError):
             j.name = "sammy"
@@ -423,7 +431,24 @@ def test_entity_family():
         assert(s.path == "daddy.sammy")
         assert(j.path == "daddy.jojo")
 
+        assert(world[e.path.split(".")] == e)
+        assert(world[s.path.split(".")] == s)
+        assert(world[j.path.split(".")] == j)
+
+        with pytest.raises(KeyError):
+            world[(*e.path.split("."), "lizzy")]
+
+        with pytest.raises(KeyError):
+            world[( "george", "marty", "marty jr" )]
+
         e.parent = p
+
+        assert(world[e.path.split(".")] == e)
+        assert(world[s.path.split(".")] == s)
+        assert(world[j.path.split(".")] == j)
+
+        with pytest.raises(KeyError):
+            world[(*e.path.split("."), "lizzy")]
 
         with pytest.raises(ValueError):
             p.parent = e
