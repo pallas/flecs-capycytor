@@ -74,6 +74,7 @@ def test_versioned_entity():
                 "exists": e.exists,
                 "enabled": e.enabled,
             })
+
             e.version = e.version + 1
             assert(e.alive)
             print({
@@ -84,6 +85,19 @@ def test_versioned_entity():
                 "exists": e.exists,
                 "enabled": e.enabled,
             })
+
+            e.version = 10000
+            assert(e.alive)
+            assert(e.version == 10000)
+            print({
+                "id": e.id,
+                "version": e.version,
+                "valid": e.valid,
+                "alive": e.alive,
+                "exists": e.exists,
+                "enabled": e.enabled,
+            })
+
     for e in es:
         assert(not e.valid)
         with pytest.raises(ReferenceError):
