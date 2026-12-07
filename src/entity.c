@@ -14,7 +14,7 @@ PyTypeObject *Entity_type = NULL;
 
 typedef struct Entity_t {
     PyObject_HEAD
-    PyObject *world;
+    World_t *world;
     ecs_entity_t entity;
 } Entity_t;
 
@@ -36,7 +36,7 @@ ecs_entity_t
             , (PyObject *)world
             ), 0;
 
-    if (world && !ecs_is_alive(to_World((PyObject *)world), self->entity)) {
+    if (world && !ecs_is_alive(to_World(world), self->entity)) {
         return PyErr_Format(PyExc_ReferenceError
             , "%R is not alive in %R"
             , (PyObject *)self
@@ -47,20 +47,20 @@ ecs_entity_t
     return self->entity;
 }
 
-PyObject*
-Entity_make(PyObject *world, ecs_entity_t entity) {
+Entity_t*
+Entity_make(World_t *world, ecs_entity_t entity) {
     Entity_t *self = (Entity_t *)PyType_GenericAlloc(Entity_type, 0);
     if (!self)
         return PyErr_Format(PyExc_RuntimeError
             , "Failed to initalize %N in %R"
             , Entity_type
             , world
-            );
+            ), NULL;
 
-    self->world = Py_NewRef(world);
+    self->world = (World_t *)Py_NewRef((PyObject *)world);
     self->entity = entity;
 
-    return (PyObject *)self;
+    return self;
 }
 
 static void
@@ -76,7 +76,7 @@ Entity_dealloc(Entity_t *self) {
 
 #define CHECK_TO_WORLD(self) ({ \
     Entity_t *__self = (self); \
-    ecs_world_t *__world = to_World(__self->world); \
+    ecs_world_t *__world = to_World((World_t *)__self->world); \
     if (!__world) return (void*)PyErr_Format(PyExc_ReferenceError \
         , "%R belongs to finalized %R" \
         , __self \
@@ -99,7 +99,7 @@ Entity_clear(Entity_t *self, PyObject *unused) {
 
 static PyObject*
 Entity_delete(Entity_t *self, PyObject *unused) {
-    ecs_world_t *world = to_World(self->world);
+    ecs_world_t *world = to_World((World_t *)self->world);
     if (world) {
         ecs_delete(world, self->entity);
         Py_CLEAR(self->world);
@@ -142,7 +142,7 @@ Entity_S_version(Entity_t *self, PyObject *value, void *closure) {
 
 static PyObject*
 Entity_G_valid(Entity_t *self, void *closure) {
-    ecs_world_t *world = to_World(self->world);
+    ecs_world_t *world = to_World((World_t *)self->world);
     return (PyBool_FromLong(true
         && world
         && ecs_is_valid(world, self->entity)
@@ -324,7 +324,7 @@ Entity_G_parent(Entity_t *self, void *closure) {
 
     ecs_entity_t parent = ecs_get_parent(world, self->entity);
     if (parent)
-        return Entity_make(self->world, parent);
+        return (PyObject *)Entity_make(self->world, parent);
 
     Py_RETURN_NONE;
 }
@@ -545,7 +545,7 @@ Entity_subscript(Entity_t *self, PyObject *key) {
     }
 
     if (entity)
-        return Entity_make((PyObject *)self->world, entity);
+        return (PyObject *)Entity_make(self->world, entity);
 
     PyErr_SetObject(PyExc_KeyError, key);
     return NULL;

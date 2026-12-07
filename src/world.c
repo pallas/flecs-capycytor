@@ -18,10 +18,15 @@ typedef struct World_t {
 
 inline
 ecs_world_t *
-(to_World)(PyObject *self) {
-    return (self && PyObject_TypeCheck(self, World_type))
-        ? ((World_t *)self)->world
-        : NULL;
+(to_World)(World_t *self) {
+    if (!PyObject_TypeCheck((PyObject *)self, World_type))
+        return PyErr_Format(PyExc_TypeError
+            , "Expected %N, got %R"
+            , World_type
+            , (PyObject *)self
+            ), NULL;
+
+    return self->world;
 }
 
 static PyObject*
@@ -116,9 +121,9 @@ World_entity(World_t *self, PyObject *unused) {
             , self
             );
 
-    PyObject *object = Entity_make((PyObject *)self, entity);
+    Entity_t *object = Entity_make(self, entity);
     if (object)
-        return object;
+        return (PyObject *)object;
 
     ecs_delete(world, entity);
     return NULL;
@@ -126,14 +131,13 @@ World_entity(World_t *self, PyObject *unused) {
 
 static PyObject*
 World_entity_id(World_t *self, PyObject *arg) {
-    ecs_world_t *world = self->world;
 
     uint32_t value = 0;
     if (PyLong_AsUInt32(arg, &value))
         return NULL;
 
     ecs_id_t id = ecs_strip_generation(value);
-    if (ecs_is_valid(world, id))
+    if (ecs_is_valid(self->world, id))
         return PyErr_Format(PyExc_ValueError
             , "%N #%S already alive in %R"
             , Entity_type
@@ -141,10 +145,10 @@ World_entity_id(World_t *self, PyObject *arg) {
             , self
             );
 
-    ecs_entity_t entity = x_ecs_get_any(world, id) ?: id;
-    ecs_make_alive(world, entity);
+    ecs_entity_t entity = x_ecs_get_any(self->world, id) ?: id;
+    ecs_make_alive(self->world, entity);
 
-    if (!ecs_is_valid(world, entity))
+    if (!ecs_is_valid(self->world, entity))
         return PyErr_Format(PyExc_RuntimeError
             , "Failed to initialize %N #%S in %R"
             , Entity_type
@@ -152,11 +156,11 @@ World_entity_id(World_t *self, PyObject *arg) {
             , self
             );
 
-    PyObject *object = Entity_make((PyObject *)self, entity);
+    Entity_t *object = Entity_make(self, entity);
     if (object)
-        return object;
+        return (PyObject *)object;
 
-    ecs_delete(world, entity);
+    ecs_delete(self->world, entity);
     return NULL;
 }
 
@@ -214,7 +218,7 @@ World_subscript(World_t *self, PyObject *key) {
     }
 
     if (entity)
-        return Entity_make((PyObject *)self, entity);
+        return (PyObject *)Entity_make(self, entity);
 
     PyErr_SetObject(PyExc_KeyError, key);
     return NULL;
