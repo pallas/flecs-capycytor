@@ -487,6 +487,71 @@ Entity_richcompare(Entity_t *l, Entity_t *r, int op) {
     }
 }
 
+static PyObject*
+Entity_subscript(Entity_t *self, PyObject *key) {
+    ecs_world_t *world = CHECK_TO_WORLD(self);
+
+    if (!ecs_is_alive(world, self->entity))
+        return PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            );
+
+    ecs_entity_t entity = 0;
+
+    if (PyUnicode_Check(key)) {
+        const char *name = PyUnicode_AsUTF8AndSize(key, NULL);
+        if (!name)
+            return NULL;
+
+        entity = ecs_lookup_child(world, self->entity, name);
+    } else {
+        PyObject *iter = PyObject_GetIter(key);
+        if (!iter)
+            return PyErr_Format(PyExc_TypeError
+                , "Expected str | iter[str], got %R"
+                , key
+                );
+
+        entity = self->entity;
+
+        PyObject *item;
+        while ((item = PyIter_Next(iter))) {
+            if (!PyUnicode_Check(item)) {
+                Py_DECREF(item);
+                Py_DECREF(iter);
+                return NULL;
+            }
+
+            const char *name = PyUnicode_AsUTF8AndSize(item, NULL);
+            if (!name) {
+                Py_DECREF(item);
+                Py_DECREF(iter);
+                return NULL;
+            }
+
+            entity = ecs_lookup_child(world, entity, name);
+
+            Py_DECREF(item);
+            if (!entity) {
+                PyErr_SetObject(PyExc_KeyError, key);
+                return NULL;
+            }
+        }
+        Py_DECREF(iter);
+        if (PyErr_Occurred())
+            return NULL;
+    }
+
+    if (entity)
+        return Entity_make((PyObject *)self->world, entity);
+
+    PyErr_SetObject(PyExc_KeyError, key);
+    return NULL;
+}
+
+
 #undef CHECK_TO_WORLD
 
 static PyMethodDef Entity_methods[] = {
@@ -517,6 +582,7 @@ static /* const */ PySlot Entity_slots[] = {
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Entity_dealloc),
     PySlot_FUNC(Py_tp_richcompare, (void (*)(void))Entity_richcompare),
+    PySlot_FUNC(Py_mp_subscript, (void (*)(void))Entity_subscript),
     PySlot_STATIC_DATA(Py_tp_methods, Entity_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Entity_getset),
     PySlot_END,

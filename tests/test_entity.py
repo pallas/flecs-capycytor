@@ -465,6 +465,80 @@ def test_entity_family():
         assert(not s.valid)
         assert(not j.valid)
 
+def test_entity_paths():
+    with fc.World() as world:
+        lineage = {
+            "presence": None,
+                "night": "presence",
+                    "destiny": "night",
+                    "death": "night",
+                    "dream": "night",
+                        "orpheus": "dream",
+                    "destruction": "night",
+                        "barnabas": "destruction",
+                    "desire": "night",
+                        "miranda": "desire",
+                            "rose": "miranda",
+                            "jed": "miranda",
+                    "despair": "night",
+                    "delight": "night", # delirium
+        }
+        names = set(lineage.keys())
+
+        for name in names:
+            world.entity().name = name
+            world[name].alias = name
+
+        for child, parent in lineage.items():
+            if parent is not None:
+                world[child].parent = world[parent]
+
+        for name in names:
+            print(world[name].path)
+
+        assert(
+            world[("presence","night","destruction","barnabas",)]
+            == world["presence"]["night"]["destruction"]["barnabas"]
+        )
+
+        delight = world["delight"]
+
+        barnabas = world["barnabas"]
+        barnabas.parent = delight
+
+        destruction = world["destruction"]
+        names.remove(destruction.name)
+        destruction.clear()
+
+        names.remove(delight.name)
+        delight.name = "delirium"
+        delight.alias = delight.name
+        assert(delight.name == "delirium")
+        names.add(delight.name)
+
+        with pytest.raises(KeyError):
+            world[("presence","night","delight","barnabas",)]
+
+        def ancestors(entity):
+            if entity:
+                while (entity := entity.parent) is not None:
+                    yield entity
+
+        for name in names:
+            entity = world[name]
+            ancestry = list([entity.name, *map(lambda e: e.name, ancestors(entity))])
+            assert(entity.path == ".".join(reversed(ancestry)))
+
+            print(entity.path)
+
+        assert(
+            world[("presence","night","delirium","barnabas",)]
+            == world["presence"]["night"]["delirium"]["barnabas"]
+        )
+
+        with pytest.raises(KeyError):
+            world[("presence","night","destruction","barnabas",)]
+
 def test_entity_symbols():
     with fc.World() as world:
         e = world.entity()
