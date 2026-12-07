@@ -8,8 +8,8 @@
 extern PyTypeObject *Entity_type;
 bool register_Entity(PyObject *module);
 
-ecs_entity_t to_Entity(PyObject *self);
-#define to_Entity(SELF) ((SELF) ? (to_Entity)((SELF)) : 0)
+ecs_entity_t to_Entity(World_t *world, Entity_t *self);
+#define to_Entity(WORLD, SELF) ((SELF) ? (to_Entity)((WORLD), (SELF)) : 0)
 
 PyObject* Entity_make(PyObject *world, ecs_entity_t entity);
 

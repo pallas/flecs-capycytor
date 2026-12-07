@@ -20,10 +20,31 @@ typedef struct Entity_t {
 
 inline
 ecs_entity_t
-(to_Entity)(PyObject *self) {
-    return (self && PyObject_TypeCheck(self, Entity_type))
-        ? ((Entity_t *)self)->entity
-        : 0;
+(to_Entity)(World_t *world, Entity_t *self) {
+    if (!self || !PyObject_TypeCheck((PyObject *)self, Entity_type))
+        return PyErr_Format(PyExc_TypeError
+            , "Expected %N, got %R"
+            , Entity_type
+            , (PyObject *)self
+            ), 0;
+
+    if (world && !Py_Is((PyObject *)world, (PyObject *)self->world))
+        return PyErr_Format(PyExc_ValueError
+            , "%R is in %R, not %R"
+            , (PyObject *)self
+            , self->world
+            , (PyObject *)world
+            ), 0;
+
+    if (world && !ecs_is_alive(to_World((PyObject *)world), self->entity)) {
+        return PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , (PyObject *)world
+            ), 0;
+    }
+
+    return self->entity;
 }
 
 PyObject*
