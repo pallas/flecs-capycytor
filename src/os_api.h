@@ -8,5 +8,6 @@
 
 typedef struct _object PyObject;
 bool register_OsApi(PyObject *module);
+void deregister_OsApi(PyObject *module);
 
 #endif//FC_OS_API_H

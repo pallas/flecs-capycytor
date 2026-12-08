@@ -104,6 +104,66 @@ fc_thread_self(void) {
     return PyThread_get_thread_ident();
 }
 
+static void
+fc_abort() {
+    Py_FatalError("flecs_capycytor abort");
+}
+
+static PyObject *fc_logging_logger_log = NULL;
+
+static int
+fc_init_log(const char *module) {
+    Py_CLEAR(fc_logging_logger_log);
+
+    PyObject *logging = PyImport_ImportModule("logging");
+    if (!logging)
+        return ~0;
+
+    PyObject *logging_logger = PyObject_CallMethod(logging, "getLogger", "s", module);
+    Py_DECREF(logging);
+    if (!logging_logger)
+        return ~0;
+
+    fc_logging_logger_log = PyObject_GetAttrString(logging_logger, "log");
+    Py_DECREF(logging_logger);
+    if (!fc_logging_logger_log)
+        return ~0;
+
+    return 0;
+}
+
+static void
+fc_log(int32_t level, const char *file, int32_t line, const char *msg) {
+    if (!fc_logging_logger_log)
+        return;
+
+    int severity;
+    switch (level) {
+    case -4 : severity = 50; break; /* CRITICAL */
+    case -3 : severity = 40; break; /* ERROR */
+    case -2 : severity = 30; break; /* WARNING */
+    case -1 : /**/
+    case  0 : severity = 20; break; /* INFO */
+    case  1 : /**/
+    case  2 : /**/
+    case  3 : severity = 10; break; /* DEBUG */
+    default : severity =  5; break; /* TRACE*/
+    }
+
+    PyGILState_STATE gil = PyGILState_Ensure();
+    PyObject *exc = PyErr_GetRaisedException();
+    PyObject *result = PyObject_CallFunction(
+        fc_logging_logger_log, "is", severity, msg);
+
+    if (!result)
+        PyErr_WriteUnraisable(fc_logging_logger_log);
+    else
+        Py_DECREF(result);
+
+    PyErr_SetRaisedException(exc);
+    PyGILState_Release(gil);
+}
+
 bool
 register_OsApi(PyObject *module) {
     ecs_os_set_api_defaults();
@@ -123,9 +183,19 @@ register_OsApi(PyObject *module) {
     api.thread_join_ = fc_thread_join;
     api.thread_self_ = fc_thread_self;
 
+    api.abort_ = fc_abort;
+    if (fc_init_log("flecs_capycytor"))
+        return false;
+    api.log_ = fc_log;
+
     ecs_os_set_api(&api);
 
     return true;
+}
+
+void
+deregister_OsApi(PyObject *module) {
+    Py_CLEAR(fc_logging_logger_log);
 }
 
 /**/

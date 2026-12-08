@@ -9,17 +9,37 @@
 #include "entity.h"
 #include "os_api.h"
 #include "world.h"
+#include "x-flecs.h"
 
-static struct PyModuleDef module_def = {
-    PyModuleDef_HEAD_INIT,
-    .m_name = "_core",
-    .m_size = -1,
-};
+static void fc__core_free(void *module);
 
 static bool
 register_Version(PyObject *module) {
     return PyModule_AddStringConstant(module, "__version__", MOD_VERSION) >= 0;
 }
+
+static PyObject*
+fc__core_abort(PyObject *self, PyObject *arg) {
+    PyObject *repr = PyObject_Repr(arg);
+    const char *msg = PyUnicode_AsUTF8AndSize(repr, NULL);
+    ecs_abort(ECS_INVALID_OPERATION, "%s", msg);
+    Py_XDECREF(repr);
+    Py_UNREACHABLE();
+    return NULL;
+}
+
+static PyMethodDef module_methods[] = {
+    { "_abort", fc__core_abort, METH_O, NULL },
+    { NULL },
+};
+
+static struct PyModuleDef module_def = {
+    PyModuleDef_HEAD_INIT,
+    .m_name = "_core",
+    .m_size = -1,
+    .m_free = fc__core_free,
+    .m_methods = module_methods,
+};
 
 PyMODINIT_FUNC
 PyInit__core(void) {
@@ -35,6 +55,11 @@ PyInit__core(void) {
 
     Py_CLEAR(module);
     return NULL;
+}
+
+static void
+fc__core_free(void *module) {
+    deregister_OsApi(module); // must be last
 }
 
 /**/
