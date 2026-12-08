@@ -7,7 +7,9 @@
 #include <stdbool.h>
 
 #include "entity.h"
+#include "iter.h"
 #include "os_api.h"
+#include "query.h"
 #include "world.h"
 #include "x-flecs.h"
 
@@ -51,6 +53,8 @@ PyInit__core(void) {
 
     && register_World(module)
     && register_Entity(module)
+    && register_Query(module)
+    && register_Iter(module)
     )) return module;
 
     Py_CLEAR(module);

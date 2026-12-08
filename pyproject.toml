@@ -51,7 +51,9 @@ depends = [
 sources = [
 	"src/core.c",
 	"src/entity.c",
+	"src/iter.c",
 	"src/os_api.c",
+	"src/query.c",
 	"src/world.c",
 	"vendor/flecs/x-flecs.c",
 ]

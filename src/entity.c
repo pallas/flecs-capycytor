@@ -18,6 +18,15 @@ typedef struct Entity_t {
     ecs_entity_t entity;
 } Entity_t;
 
+bool
+World_has_Entity(World_t *world, Entity_t *entity) {
+    return true
+        && world && PyObject_TypeCheck((PyObject *)world, World_type)
+        && entity && PyObject_TypeCheck((PyObject *)entity, Entity_type)
+        && Py_Is((PyObject *)world, (PyObject *)entity->world)
+        ;;
+}
+
 inline
 ecs_entity_t
 (to_Entity)(World_t *world, Entity_t *self) {

@@ -7,6 +7,7 @@
 
 #include "world.h"
 #include "entity.h"
+#include "query.h"
 #include "x-flecs.h"
 
 PyTypeObject *World_type = NULL;
@@ -268,12 +269,46 @@ World_subscript(World_t *self, PyObject *key) {
     return NULL;
 }
 
+static PyObject*
+World_query(World_t *self, PyObject *arg) {
+
+    if (PyUnicode_Check(arg)) {
+        const char *expr = PyUnicode_AsUTF8AndSize(arg, NULL);
+        if (!expr)
+            return NULL;
+
+        ecs_query_t *query = ecs_query_init(self->world, &(ecs_query_desc_t){
+                .expr = expr,
+            });
+        if (!query)
+            return PyErr_Format(PyExc_ValueError
+                , "Invalid query in %R: %S"
+                , (PyObject *)self
+                , arg
+                );
+
+        Query_t *object = Query_make(self, query);
+        if (object)
+            return (PyObject *)object;
+
+        ecs_query_fini(query);
+        return NULL;
+    } else {
+        return PyErr_Format(PyExc_TypeError
+            , "Expected str, got %R"
+            , arg
+            );
+    }
+    Py_RETURN_NONE;
+}
+
 static PyMethodDef World_methods[] = {
     { "test", (PyCFunction)World_test, METH_NOARGS },
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
     { "entity", (PyCFunction)World_entity, METH_NOARGS },
     { "entity_id", (PyCFunction)World_entity_id, METH_O },
+    { "query", (PyCFunction)World_query, METH_O },
     { NULL },
 };
 
