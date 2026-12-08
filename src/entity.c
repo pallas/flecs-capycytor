@@ -99,7 +99,7 @@ Entity_clear(Entity_t *self, PyObject *unused) {
 
 static PyObject*
 Entity_delete(Entity_t *self, PyObject *unused) {
-    ecs_world_t *world = to_World((World_t *)self->world);
+    ecs_world_t *world = to_World(self->world);
     if (world) {
         ecs_delete(world, self->entity);
         Py_CLEAR(self->world);
@@ -142,7 +142,7 @@ Entity_S_version(Entity_t *self, PyObject *value, void *closure) {
 
 static PyObject*
 Entity_G_valid(Entity_t *self, void *closure) {
-    ecs_world_t *world = to_World((World_t *)self->world);
+    ecs_world_t *world = to_World(self->world);
     return (PyBool_FromLong(true
         && world
         && ecs_is_valid(world, self->entity)
@@ -371,7 +371,7 @@ Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
         ecs_remove_pair(world, self->entity, EcsChildOf, EcsWildcard);
         return 0;
     } else {
-        ecs_entity_t parent = to_Entity((World_t *)self->world, value);
+        ecs_entity_t parent = to_Entity(self->world, value);
         if (!parent)
             return ~0;
 

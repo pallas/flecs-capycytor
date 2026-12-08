@@ -82,17 +82,15 @@ test_system(ecs_iter_t *iter) {
 
 static PyObject*
 World_test(World_t *self, PyObject *unused) {
-    ecs_world_t *world = self->world;
+    ECS_IMPORT(self->world, FlecsPipeline);
+    ECS_TAG(self->world, Test);
 
-    ECS_IMPORT(world, FlecsPipeline);
-    ECS_TAG(world, Test);
-
-    ecs_entity_t system = ecs_entity(world, {
+    ecs_entity_t system = ecs_entity(self->world, {
         .name = "TestSystem",
     });
-    ecs_add_pair(world, system, EcsDependsOn, EcsOnUpdate);
+    ecs_add_pair(self->world, system, EcsDependsOn, EcsOnUpdate);
 
-    ecs_system_init(world, &(ecs_system_desc_t){
+    ecs_system_init(self->world, &(ecs_system_desc_t){
         .entity = system,
         .query.terms = {
             { .id = Test, }
@@ -101,19 +99,17 @@ World_test(World_t *self, PyObject *unused) {
         .multi_threaded = true,
     });
 
-    ecs_bulk_new_w_id(world, Test, 10000);
-    ecs_set_threads(world, 10);
-    ecs_progress(world, 0);
-    ecs_set_threads(world, 1);
+    ecs_bulk_new_w_id(self->world, Test, 10000);
+    ecs_set_threads(self->world, 10);
+    ecs_progress(self->world, 0);
+    ecs_set_threads(self->world, 1);
 
     Py_RETURN_NONE;
 }
 
 static PyObject*
 World_entity(World_t *self, PyObject *unused) {
-    ecs_world_t *world = self->world;
-
-    ecs_entity_t entity = ecs_new(world);
+    ecs_entity_t entity = ecs_new(self->world);
     if (!entity)
         return PyErr_Format(PyExc_RuntimeError
             , "Failed to initalize %N in %R"
@@ -129,7 +125,7 @@ World_entity(World_t *self, PyObject *unused) {
     if (object)
         return (PyObject *)object;
 
-    ecs_delete(world, entity);
+    ecs_delete(self->world, entity);
     return NULL;
 }
 
@@ -200,7 +196,6 @@ World_S_scope(World_t *self, Entity_t *value, void *closure) {
 
 static PyObject*
 World_subscript(World_t *self, PyObject *key) {
-    ecs_world_t *world = self->world;
     ecs_entity_t entity = 0;
 
     if (PyLong_Check(key)) {
@@ -208,13 +203,13 @@ World_subscript(World_t *self, PyObject *key) {
         if (PyLong_AsUInt64(key, &value))
             return NULL;
 
-        entity = ecs_get_alive(world, value);
+        entity = ecs_get_alive(self->world, value);
     } else if (PyUnicode_Check(key)) {
         const char *name = PyUnicode_AsUTF8AndSize(key, NULL);
         if (!name)
             return NULL;
 
-        entity = ecs_lookup(world, name);
+        entity = ecs_lookup(self->world, name);
     } else {
         PyObject *iter = PyObject_GetIter(key);
         if (!iter)
@@ -238,7 +233,7 @@ World_subscript(World_t *self, PyObject *key) {
                 return NULL;
             }
 
-            entity = ecs_lookup_child(world, entity, name);
+            entity = ecs_lookup_child(self->world, entity, name);
 
             Py_DECREF(item);
             if (!entity) {
