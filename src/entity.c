@@ -44,7 +44,7 @@ Entity_make(PyObject *world, ecs_entity_t entity) {
 
 static void
 Entity_dealloc(Entity_t *self) {
-    assert(PyType_TypeCheck((PyObject *)self, Entity_type));
+    assert(PyObject_TypeCheck((PyObject *)self, Entity_type));
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
 
