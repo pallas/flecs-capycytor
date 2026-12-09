@@ -9,8 +9,6 @@ extern PyTypeObject *Entity_type;
 bool register_Entity(PyObject *module);
 
 ecs_entity_t to_Entity(World_t *world, Entity_t *self);
-#define to_Entity(WORLD, SELF) ((SELF) ? (to_Entity)((WORLD), (SELF)) : 0)
-
 Entity_t *Entity_make(World_t *world, ecs_entity_t entity);
 
 #endif//FC_ENTITY_H
