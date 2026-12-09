@@ -8,7 +8,6 @@
 extern PyTypeObject *World_type;
 bool register_World(PyObject *module);
 
-ecs_world_t *to_World(World_t *self);
-#define to_World(SELF) ((SELF) ? (to_World)((SELF)) : NULL)
+ecs_world_t *to_World(World_t *self, PyObject *other);
 
 #endif//FC_WORLD_H

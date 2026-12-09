@@ -18,13 +18,25 @@ typedef struct World_t {
 
 inline
 ecs_world_t *
-(to_World)(World_t *self) {
+(to_World)(World_t *self, PyObject *other) {
     if (!PyObject_TypeCheck((PyObject *)self, World_type))
         return PyErr_Format(PyExc_TypeError
             , "Expected %N, got %R"
             , World_type
             , (PyObject *)self
             ), NULL;
+
+    if (!self->world) return (other
+        ? PyErr_Format(PyExc_ReferenceError
+            , "%R belongs to finalized %R"
+            , other
+            , (PyObject *)self
+            )
+        : PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            )
+        ), NULL;
 
     return self->world;
 }
@@ -57,6 +69,10 @@ World_exit(World_t *self, PyObject *unused) {
         ecs_fini(self->world);
         self->world = NULL;
     }
+
+    if (PyErr_Occurred())
+        return NULL;
+
     Py_RETURN_NONE;
 }
 
@@ -188,7 +204,7 @@ World_S_scope(World_t *self, Entity_t *value, void *closure) {
 
     ecs_entity_t entity = to_Entity(self, value);
     if (!entity)
-        return ~0;
+        return -1;
 
     ecs_set_scope(self->world, entity);
     return 0;

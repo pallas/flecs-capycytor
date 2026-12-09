@@ -36,7 +36,7 @@ ecs_entity_t
             , (PyObject *)world
             ), 0;
 
-    if (world && !ecs_is_alive(to_World(world), self->entity)) {
+    if (world && !ecs_is_alive(to_World(world, NULL), self->entity)) {
         return PyErr_Format(PyExc_ReferenceError
             , "%R is not alive in %R"
             , (PyObject *)self
@@ -45,6 +45,29 @@ ecs_entity_t
     }
 
     return self->entity;
+}
+
+inline
+static ecs_world_t *
+Entity_to_World(Entity_t *self) {
+    return to_World(self->world, (PyObject *)self);
+}
+
+inline
+static ecs_world_t *
+Entity_inhabits_World(Entity_t *self) {
+    ecs_world_t *world = Entity_to_World(self);
+    if (!world)
+        return NULL;
+
+    if (!ecs_is_alive(world, self->entity))
+        return PyErr_Format(PyExc_ReferenceError
+            , "%R is not alive in %R"
+            , (PyObject *)self
+            , self->world
+            ), NULL;
+
+    return world;
 }
 
 Entity_t*
@@ -74,35 +97,23 @@ Entity_dealloc(Entity_t *self) {
     Py_CLEAR(type);
 }
 
-#define CHECK_TO_WORLD(self) ({ \
-    Entity_t *__self = (self); \
-    ecs_world_t *__world = to_World((World_t *)__self->world); \
-    if (!__world) return (void*)PyErr_Format(PyExc_ReferenceError \
-        , "%R belongs to finalized %R" \
-        , __self \
-        , __self->world \
-        ); \
-    __world; \
-})
-
-static ecs_world_t*
-check_to_world(Entity_t *self) {
-    return CHECK_TO_WORLD(self);
-}
-
 static PyObject*
 Entity_clear(Entity_t *self, PyObject *unused) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
+    ecs_world_t *world = Entity_to_World(self);
+    if (!world)
+        return NULL;
+
     ecs_clear(world, self->entity);
     return Py_NewRef((PyObject *)self);
 }
 
 static PyObject*
 Entity_delete(Entity_t *self, PyObject *unused) {
-    ecs_world_t *world = to_World(self->world);
-    if (world)
-        ecs_delete(world, self->entity);
+    ecs_world_t *world = Entity_to_World(self);
+    if (!world)
+        return NULL;
 
+    ecs_delete(world, self->entity);
     Py_RETURN_NONE;
 }
 
@@ -118,20 +129,13 @@ Entity_G_version(Entity_t *self, void *closure) {
 
 static int
 Entity_S_version(Entity_t *self, PyObject *value, void *closure) {
-    ecs_world_t *world = check_to_world(self);
+    ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
-        return ~0;
+        return -1;
 
     uint32_t version = 0;
     if (PyLong_AsUInt32(value, &version))
-        return ~0;
-
-    if (!ecs_is_alive(world, self->entity))
-        return ~(uintptr_t)PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+        return -1;
 
     self->entity = ECS_GENERATION_SET(self->entity, version);
     ecs_set_version(world, self->entity);
@@ -140,7 +144,10 @@ Entity_S_version(Entity_t *self, PyObject *value, void *closure) {
 
 static PyObject*
 Entity_G_valid(Entity_t *self, void *closure) {
-    ecs_world_t *world = to_World(self->world);
+    ecs_world_t *world = Entity_to_World(self);
+    if (!world)
+        PyErr_Clear();
+
     return (PyBool_FromLong(true
         && world
         && ecs_is_valid(world, self->entity)
@@ -149,21 +156,35 @@ Entity_G_valid(Entity_t *self, void *closure) {
 
 static PyObject*
 Entity_G_alive(Entity_t *self, void *closure) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
-    return PyBool_FromLong(ecs_is_alive(world, self->entity));
+    ecs_world_t *world = Entity_to_World(self);
+    if (!world)
+        PyErr_Clear();
+
+    return (PyBool_FromLong(true
+        && world
+        && ecs_is_alive(world, self->entity)
+        ));
 }
 
 static PyObject*
 Entity_G_exists(Entity_t *self, void *closure) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
-    return PyBool_FromLong(world && ecs_exists(world, self->entity));
+    ecs_world_t *world = Entity_to_World(self);
+    if (!world)
+        PyErr_Clear();
+
+    return (PyBool_FromLong(true
+        && world
+        && ecs_exists(world, self->entity)
+        ));
 }
 
 static PyObject*
 Entity_G_enabled(Entity_t *self, void *closure) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
     return (PyBool_FromLong(true
-        && world
         && ecs_is_alive(world, self->entity)
         && !ecs_has_id(world, self->entity, EcsDisabled)
         ));
@@ -171,20 +192,19 @@ Entity_G_enabled(Entity_t *self, void *closure) {
 
 static int
 Entity_S_enabled(Entity_t *self, PyObject *value, void *closure) {
-    if (!value)
-        return ~(uintptr_t)PyErr_Format(PyExc_TypeError
-            , "Cannot delete `enabled` from %R in %R"
-            , (PyObject *)self
-            , self->world
-            );
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return -1;
+
+    if (!value) return PyErr_Format(PyExc_TypeError
+        , "Cannot delete `enabled` from %R in %R"
+        , (PyObject *)self
+        , self->world
+        ), -1;
 
     int enable = PyObject_IsTrue(value);
     if (enable < 0)
         return -1;
-
-    ecs_world_t *world = check_to_world(self);
-    if (!world)
-        return ~0;
 
     ecs_enable(world, self->entity, enable);
     return 0;
@@ -192,14 +212,9 @@ Entity_S_enabled(Entity_t *self, PyObject *value, void *closure) {
 
 static PyObject*
 Entity_G_name(Entity_t *self, void *closure) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
-
-    if (!ecs_is_alive(world, self->entity))
-        return PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
 
     const char *name = ecs_get_name(world, self->entity);
     if (name)
@@ -210,23 +225,16 @@ Entity_G_name(Entity_t *self, void *closure) {
 
 static int
 Entity_S_name(Entity_t *self, PyObject *value, void *closure) {
-    ecs_world_t *world = check_to_world(self);
+    ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
-        return ~0;
-
-    if (!ecs_is_alive(world, self->entity))
-        return ~(uintptr_t)PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+        return -1;
 
     if (!value || Py_IsNone(value)) {
         ecs_set_name(world, self->entity, NULL);
     } else {
         const char *name = PyUnicode_AsUTF8AndSize(value, NULL);
         if (!name)
-            return ~0;
+            return -1;
 
         ecs_entity_t parent = ecs_get_parent(world, self->entity);
         ecs_entity_t entity = ecs_lookup_child(world, parent, name);
@@ -243,7 +251,7 @@ Entity_S_name(Entity_t *self, PyObject *value, void *closure) {
                 , self->world
                 );
             ecs_os_free(path);
-            return ~0;
+            return -1;
         }
     }
 
@@ -252,14 +260,9 @@ Entity_S_name(Entity_t *self, PyObject *value, void *closure) {
 
 static PyObject*
 Entity_G_alias(Entity_t *self, void *closure) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
-
-    if (!ecs_is_alive(world, self->entity))
-        return PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
 
     const char *alias = x_ecs_get_alias(world, self->entity);
     if (alias)
@@ -270,23 +273,16 @@ Entity_G_alias(Entity_t *self, void *closure) {
 
 static int
 Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
-    ecs_world_t *world = check_to_world(self);
+    ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
-        return ~0;
-
-    if (!ecs_is_alive(world, self->entity))
-        return ~(uintptr_t)PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+        return -1;
 
     if (!value || Py_IsNone(value)) {
         ecs_set_alias(world, self->entity, NULL);
     } else {
         const char *alias = PyUnicode_AsUTF8AndSize(value, NULL);
         if (!alias)
-            return ~0;
+            return -1;
 
         ecs_entity_t entity = x_ecs_lookup_alias(world, alias);
 
@@ -302,7 +298,7 @@ Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
                 , self->world
                 );
             ecs_os_free(path);
-            return ~0;
+            return -1;
         }
     }
 
@@ -311,14 +307,9 @@ Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
 
 static PyObject*
 Entity_G_parent(Entity_t *self, void *closure) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
-
-    if (!ecs_is_alive(world, self->entity))
-        return PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
 
     ecs_entity_t parent = ecs_get_parent(world, self->entity);
     if (parent)
@@ -346,44 +337,37 @@ Entity_name_collision(ecs_world_t *world, Entity_t *self, Entity_t *at) {
         , self->world
         );
     ecs_os_free(path);
-    return ~0;
+    return -1;
 }
 
 static int
 Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
-    ecs_world_t *world = check_to_world(self);
+    ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
-        return ~0;
-
-    if (!ecs_is_alive(world, self->entity))
-        return ~(uintptr_t)PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+        return -1;
 
     if (!value || Py_IsNone((PyObject *)value)) {
         if (Entity_name_collision(world, self, value))
-            return ~0;
+            return -1;
 
         ecs_remove_pair(world, self->entity, EcsChildOf, EcsWildcard);
         return 0;
     } else {
         ecs_entity_t parent = to_Entity(self->world, value);
         if (!parent)
-            return ~0;
+            return -1;
 
         if (Entity_name_collision(world, self, value))
-            return ~0;
+            return -1;
 
         for (ecs_entity_t i = value->entity ; i ; i = ecs_get_parent(world, i))
             if (i == self->entity)
-                return ~(uintptr_t)PyErr_Format(PyExc_ValueError
+                return PyErr_Format(PyExc_ValueError
                     , "%R is an ancestor of %R in %R"
                     , self
                     , value
                     , self->world
-                    );
+                    ), -1;
 
         ecs_add_pair(world, self->entity, EcsChildOf, value->entity);
         return 0;
@@ -392,14 +376,9 @@ Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
 
 static PyObject*
 Entity_G_path(Entity_t *self, void *closure) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
-
-    if (!ecs_is_alive(world, self->entity))
-        return PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
 
     // TODO: use PyUnicodeWriter post 3.16
     char *path = ecs_get_path(world, self->entity);
@@ -414,14 +393,9 @@ Entity_G_path(Entity_t *self, void *closure) {
 
 static PyObject*
 Entity_G_symbol(Entity_t *self, void *closure) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
-
-    if (!ecs_is_alive(world, self->entity))
-        return PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
 
     const char *symbol = ecs_get_symbol(world, self->entity);
     if (symbol)
@@ -432,23 +406,16 @@ Entity_G_symbol(Entity_t *self, void *closure) {
 
 static int
 Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
-    ecs_world_t *world = check_to_world(self);
+    ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
-        return ~0;
-
-    if (!ecs_is_alive(world, self->entity))
-        return ~(uintptr_t)PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+        return -1;
 
     if (!value || Py_IsNone(value)) {
         ecs_set_symbol(world, self->entity, NULL);
     } else {
         const char *symbol = PyUnicode_AsUTF8AndSize(value, NULL);
         if (!symbol)
-            return ~0;
+            return -1;
 
         ecs_entity_t entity = ecs_lookup_symbol(world, symbol, false, false);
 
@@ -464,7 +431,7 @@ Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
                 , self->world
                 );
             ecs_os_free(path);
-            return ~0;
+            return -1;
         }
     }
 
@@ -487,14 +454,9 @@ Entity_richcompare(Entity_t *l, Entity_t *r, int op) {
 
 static PyObject*
 Entity_subscript(Entity_t *self, PyObject *key) {
-    ecs_world_t *world = CHECK_TO_WORLD(self);
-
-    if (!ecs_is_alive(world, self->entity))
-        return PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , self->world
-            );
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
 
     ecs_entity_t entity = 0;
 
@@ -548,9 +510,6 @@ Entity_subscript(Entity_t *self, PyObject *key) {
     PyErr_SetObject(PyExc_KeyError, key);
     return NULL;
 }
-
-
-#undef CHECK_TO_WORLD
 
 static PyMethodDef Entity_methods[] = {
     { "clear", (PyCFunction)Entity_clear, METH_NOARGS },
