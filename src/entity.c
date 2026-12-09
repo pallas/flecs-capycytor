@@ -133,6 +133,12 @@ Entity_S_version(Entity_t *self, PyObject *value, void *closure) {
     if (!world)
         return -1;
 
+    if (!value) return PyErr_Format(PyExc_TypeError
+        , "Cannot delete `version` from %R in %R"
+        , (PyObject *)self
+        , self->world
+        ), -1;
+
     uint32_t version = 0;
     if (PyLong_AsUInt32(value, &version))
         return -1;
