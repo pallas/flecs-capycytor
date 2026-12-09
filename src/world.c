@@ -14,6 +14,7 @@ PyTypeObject *World_type = NULL;
 typedef struct World_t {
     PyObject_HEAD
     ecs_world_t *world;
+    bool active;
 } World_t;
 
 inline
@@ -26,7 +27,7 @@ ecs_world_t *
             , (PyObject *)self
             ), NULL;
 
-    if (!self->world) return (other
+    if (!self->active) return (other
         ? PyErr_Format(PyExc_ReferenceError
             , "%R belongs to finalized %R"
             , other
@@ -47,9 +48,12 @@ World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
     if (!self)
         return NULL;
 
+    self->active = false;
     self->world = ecs_mini();
-    if (self->world)
+    if (self->world) {
+        self->active = true;
         return (PyObject *)self;
+    }
 
     Py_CLEAR(self);
     return PyErr_Format(PyExc_RuntimeError
@@ -65,13 +69,8 @@ World_enter(PyObject *self, PyObject *unused) {
 
 static PyObject*
 World_exit(World_t *self, PyObject *unused) {
-    if (self->world) {
-        ecs_fini(self->world);
-        self->world = NULL;
-    }
-
-    if (PyErr_Occurred())
-        return NULL;
+    if (self->active)
+        self->active = false;
 
     Py_RETURN_NONE;
 }
