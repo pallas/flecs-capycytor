@@ -100,10 +100,8 @@ Entity_clear(Entity_t *self, PyObject *unused) {
 static PyObject*
 Entity_delete(Entity_t *self, PyObject *unused) {
     ecs_world_t *world = to_World(self->world);
-    if (world) {
+    if (world)
         ecs_delete(world, self->entity);
-        Py_CLEAR(self->world);
-    }
 
     Py_RETURN_NONE;
 }
