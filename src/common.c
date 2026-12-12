@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: MIT */
+/* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
+#define PY_SSIZE_T_CLEAN
+#define Py_LIMITED_API 0x030F0000
+#include <Python.h>
+#include <flecs.h>
+
+#include "world.h"
+#include "entity.h"
+#include "x-flecs.h"
+
+int
+fc_lookup_path_iter(ecs_world_t *world, ecs_entity_t entity, PyObject *iter, ecs_entity_t *result) {
+    PyObject *item;
+    while ((item = PyIter_Next(iter))) {
+        if (!PyUnicode_Check(item)) {
+            PyErr_Format(PyExc_TypeError, "Expected str in %R, got %R", iter, item);
+            Py_DECREF(item);
+            Py_DECREF(iter);
+            return -1;
+        }
+
+        const char *name = PyUnicode_AsUTF8AndSize(item, NULL);
+        if (!name) {
+            Py_DECREF(item);
+            Py_DECREF(iter);
+            return -1;
+        }
+
+        entity = ecs_lookup_child(world, entity, name);
+
+        Py_DECREF(item);
+        if (!entity) {
+            Py_DECREF(iter);
+            return 0;
+        }
+    }
+
+    Py_DECREF(iter);
+    if (PyErr_Occurred())
+        return -1;
+
+    *result = entity;
+    return entity != 0;
+}
+
+/**/

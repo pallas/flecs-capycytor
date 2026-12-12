@@ -4,10 +4,12 @@
 #define Py_LIMITED_API 0x030F0000
 #include <Python.h>
 #include <flecs.h>
+#include <assert.h>
 
-#include "world.h"
+#include "common.h"
 #include "entity.h"
 #include "query.h"
+#include "world.h"
 #include "x-flecs.h"
 
 PyTypeObject *World_type = NULL;
@@ -211,65 +213,6 @@ World_S_scope(World_t *self, Entity_t *value, void *closure) {
 }
 
 static PyObject*
-World_subscript(World_t *self, PyObject *key) {
-    ecs_entity_t entity = 0;
-
-    if (PyLong_Check(key)) {
-        uint64_t value = 0;
-        if (PyLong_AsUInt64(key, &value))
-            return NULL;
-
-        entity = ecs_get_alive(self->world, value);
-    } else if (PyUnicode_Check(key)) {
-        const char *name = PyUnicode_AsUTF8AndSize(key, NULL);
-        if (!name)
-            return NULL;
-
-        entity = ecs_lookup(self->world, name);
-    } else {
-        PyObject *iter = PyObject_GetIter(key);
-        if (!iter)
-            return PyErr_Format(PyExc_TypeError
-                , "Expected int | str | iter[str], got %R"
-                , key
-                );
-
-        PyObject *item;
-        while ((item = PyIter_Next(iter))) {
-            if (!PyUnicode_Check(item)) {
-                Py_DECREF(item);
-                Py_DECREF(iter);
-                return NULL;
-            }
-
-            const char *name = PyUnicode_AsUTF8AndSize(item, NULL);
-            if (!name) {
-                Py_DECREF(item);
-                Py_DECREF(iter);
-                return NULL;
-            }
-
-            entity = ecs_lookup_child(self->world, entity, name);
-
-            Py_DECREF(item);
-            if (!entity) {
-                PyErr_SetObject(PyExc_KeyError, key);
-                return NULL;
-            }
-        }
-        Py_DECREF(iter);
-        if (PyErr_Occurred())
-            return NULL;
-    }
-
-    if (entity)
-        return (PyObject *)Entity_make(self, entity);
-
-    PyErr_SetObject(PyExc_KeyError, key);
-    return NULL;
-}
-
-static PyObject*
 World_query(World_t *self, PyObject *arg) {
 
     if (PyUnicode_Check(arg)) {
@@ -302,6 +245,62 @@ World_query(World_t *self, PyObject *arg) {
     Py_RETURN_NONE;
 }
 
+static int
+World_lookup_entity(World_t *self, PyObject *key, ecs_entity_t *result) {
+    if (PyObject_TypeCheck(key, Entity_type)) {
+        *result = 0;
+        return World_has_Entity(self, (Entity_t *)key);
+    } if (PyLong_Check(key)) {
+        uint64_t value = 0;
+        if (PyLong_AsUInt64(key, &value))
+            return -1;
+
+        *result = ecs_get_alive(self->world, value);
+        return 0 != *result;
+    } else if (PyUnicode_Check(key)) {
+        const char *name = PyUnicode_AsUTF8AndSize(key, NULL);
+        if (!name)
+            return -1;
+
+        *result = ecs_lookup(self->world, name);
+        return 0 != *result;
+    } else {
+        PyObject *iter = PyObject_GetIter(key);
+        if (!iter) {
+            PyErr_Format(PyExc_TypeError
+                , "Expected int | str | iter[str], got %R"
+                , key
+                );
+            return -1;
+        }
+
+        return fc_lookup_path_iter(self->world, 0, iter, result);
+    }
+}
+
+static PyObject*
+World_subscript(World_t *self, PyObject *key) {
+    ecs_entity_t entity;
+    switch (World_lookup_entity(self, key, &entity)) {
+    case 1:
+        return entity
+            ? (PyObject *)Entity_make(self, entity)
+            : Py_NewRef(key);
+            ;
+
+    case 0: PyErr_SetObject(PyExc_KeyError, key); /* fallthrough */
+    case -1: return NULL;
+
+    default: Py_UNREACHABLE();
+    }
+}
+
+static int
+World_contains(World_t *self, PyObject *key) {
+    ecs_entity_t entity;
+    return World_lookup_entity(self, key, &entity);
+}
+
 static PyMethodDef World_methods[] = {
     { "test", (PyCFunction)World_test, METH_NOARGS },
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
@@ -325,6 +324,7 @@ static /* const */ PySlot World_slots[] = {
     PySlot_FUNC(Py_tp_new, (void (*)(void))World_new),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))World_dealloc),
     PySlot_FUNC(Py_mp_subscript, (void (*)(void))World_subscript),
+    PySlot_FUNC(Py_sq_contains, (void (*)(void))World_contains),
     PySlot_STATIC_DATA(Py_tp_methods, World_methods),
     PySlot_STATIC_DATA(Py_tp_getset, World_getset),
     PySlot_END,

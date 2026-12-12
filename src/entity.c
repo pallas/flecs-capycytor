@@ -6,6 +6,7 @@
 #include <flecs.h>
 #include <assert.h>
 
+#include "common.h"
 #include "entity.h"
 #include "world.h"
 #include "x-flecs.h"
@@ -468,63 +469,61 @@ Entity_richcompare(Entity_t *l, Entity_t *r, int op) {
     }
 }
 
-static PyObject*
-Entity_subscript(Entity_t *self, PyObject *key) {
+static int
+Entity_lookup_entity(Entity_t *self, PyObject *key, ecs_entity_t *result) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
-        return NULL;
+        return -1;
 
-    ecs_entity_t entity = 0;
+    if (PyObject_TypeCheck(key, Entity_type)) {
+        Entity_t *entity = (Entity_t *)key;
+        if (!World_has_Entity(self->world, entity))
+            return -1;
 
-    if (PyUnicode_Check(key)) {
+        *result = 0;
+        return ecs_get_parent(world, entity->entity) == self->entity;
+    } else if (PyUnicode_Check(key)) {
         const char *name = PyUnicode_AsUTF8AndSize(key, NULL);
         if (!name)
-            return NULL;
+            return -1;
 
-        entity = ecs_lookup_child(world, self->entity, name);
+        *result = ecs_lookup_child(world, self->entity, name);
+        return 0 != *result;
     } else {
         PyObject *iter = PyObject_GetIter(key);
-        if (!iter)
-            return PyErr_Format(PyExc_TypeError
+        if (!iter) {
+            PyErr_Format(PyExc_TypeError
                 , "Expected str | iter[str], got %R"
                 , key
                 );
-
-        entity = self->entity;
-
-        PyObject *item;
-        while ((item = PyIter_Next(iter))) {
-            if (!PyUnicode_Check(item)) {
-                Py_DECREF(item);
-                Py_DECREF(iter);
-                return NULL;
-            }
-
-            const char *name = PyUnicode_AsUTF8AndSize(item, NULL);
-            if (!name) {
-                Py_DECREF(item);
-                Py_DECREF(iter);
-                return NULL;
-            }
-
-            entity = ecs_lookup_child(world, entity, name);
-
-            Py_DECREF(item);
-            if (!entity) {
-                PyErr_SetObject(PyExc_KeyError, key);
-                return NULL;
-            }
+            return -1;
         }
-        Py_DECREF(iter);
-        if (PyErr_Occurred())
-            return NULL;
+
+        return fc_lookup_path_iter(world, self->entity, iter, result);
     }
+}
 
-    if (entity)
-        return (PyObject *)Entity_make(self->world, entity);
+static PyObject*
+Entity_subscript(Entity_t *self, PyObject *key) {
+    ecs_entity_t entity;
+    switch (Entity_lookup_entity(self, key, &entity)) {
+    case 1:
+        return entity
+            ? (PyObject *)Entity_make(self->world, entity)
+            : Py_NewRef(key);
+            ;
 
-    PyErr_SetObject(PyExc_KeyError, key);
-    return NULL;
+    case 0: PyErr_SetObject(PyExc_KeyError, key); /* fallthrough */
+    case -1: return NULL;
+
+    default: Py_UNREACHABLE();
+    }
+}
+
+static int
+Entity_contains(Entity_t *self, PyObject *key) {
+    ecs_entity_t entity;
+    return Entity_lookup_entity(self, key, &entity);
 }
 
 static PyMethodDef Entity_methods[] = {
@@ -556,6 +555,7 @@ static /* const */ PySlot Entity_slots[] = {
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Entity_dealloc),
     PySlot_FUNC(Py_tp_richcompare, (void (*)(void))Entity_richcompare),
     PySlot_FUNC(Py_mp_subscript, (void (*)(void))Entity_subscript),
+    PySlot_FUNC(Py_sq_contains, (void (*)(void))Entity_contains),
     PySlot_STATIC_DATA(Py_tp_methods, Entity_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Entity_getset),
     PySlot_END,

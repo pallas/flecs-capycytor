@@ -49,6 +49,7 @@ depends = [
 	"vendor/flecs/x-flecs.h",
 ]
 sources = [
+	"src/common.c",
 	"src/core.c",
 	"src/entity.c",
 	"src/iter.c",
