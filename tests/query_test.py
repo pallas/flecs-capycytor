@@ -2,113 +2,140 @@
 # Author: Derrick Lyndon Pallas <derrick@pallas.us>
 
 import pytest
-import flecs_capycytor as fc
 
-def test_wildcard_query():
-    with fc.World() as world:
-        s = str(q := world.query("*"))
-        assert s == str(world.query(s))
-        assert len(q) > 0
+def test_expression(world):
+    q = world.query("*")
+    assert str(q) == str(world.query(str(q)))
+    assert len(q) > 0
 
-def test_entity_query():
-    with fc.World() as world:
-        q = world.query("_")
-        assert len(q) == len(list(iter(q)))
 
-        names = ("alpha", "beta", "gamma", "dave")
-        before = len(q);
-        for name in names:
-            world.entity().name = name
-        after = len(q);
-        assert after == before + len(names)
+def test_counting(world, entities):
+    q = world.query("_")
+    baseline = set(q)
 
-        entities = list(q)
-        for name in names:
-            assert any(
-                name == entity.name
-                for entity in entities
-            )
+    assert len(q) == len(baseline)
 
-        assert not any(
-            "aleph" == entity.name
-            for entity in entities
-        )
+    xs = a, b, c, d = entities("alpha", "beta", "gamma", "dave")
 
-        assert len(q) == len(list(q)) == len(list(iter(q)))
+    assert len(q) == len(baseline) + len(xs)
+    assert set(q) == baseline | set(xs)
 
-def test_membership_query():
-    with fc.World() as world:
-        q = world.query('$this == "veritas", !Disabled')
-        world.entity().name = "veritas"
-        world.entity().name = "mendacium"
 
-        print([e.name for e in q])
-        print(world["veritas"] in q)
-        print(world["mendacium"] in q)
+def test_contains(world, entities):
+    q = world.query('$this == "veritas", !Disabled')
+    v, m = entities("veritas", "mendacium")
 
-        assert world["veritas"] in q
-        assert world["mendacium"] not in q
+    assert v in q
+    assert m not in q
 
-        v = world["veritas"]
+    v.enabled = False
+    assert v not in q
 
-        v.enabled = False
-        assert not v.enabled
-        print([e.name for e in q])
-        assert v not in q
+    v.enabled = True
+    assert v in q
 
-        v.enabled = True
-        assert v.enabled
-        print([e.name for e in q])
-        assert v in q
+    v.delete()
+    assert v not in q
 
-        v.delete()
-        assert v not in q
 
-def test_nested_query_iterator():
-    with fc.World() as world:
-        q = world.query("_")
-        for x in (i := iter(q)):
-            for y in iter(q):
-                for z in iter(q):
-                    pass
+def test_lifetimes(world):
+    assert set(iter(world.query("_"))) == set(world.query("_"))
 
-def test_query_iterator_stop():
-    with fc.World() as world:
-        q = world.query("_")
-        for x in (i := iter(q)):
-            pass
 
-        with pytest.raises(StopIteration):
-            next(i)
+def test_concurrency(world):
+    from collections import Counter
+    from itertools import product
 
-def test_empty_query():
-    with fc.World() as world:
-        q = world.query("(ChildOf, Name)")
-        assert not q
-        assert len(q) == 0
-        assert list(q) == []
+    q = world.query("_")
+    matches = set(q)
+    assert matches
 
-def test_invalid_query():
-    with fc.World() as world:
-        with pytest.raises(ValueError):
-            world.query("&&&")
+    assert Counter(
+        (x, y, z)
+        for x in q
+        for y in q
+        for z in q
+    ) == Counter(product(matches, repeat=3))
 
-def test_randian_query_iterator():
-    with fc.World() as world:
-        i = iter(world.query("_"))
-        assert iter(i) is i
 
-def test_dangling_query():
-    with fc.World() as world:
-        i = world.query("_")
-        with pytest.raises(AssertionError):
-            assert not i
+def test_exhaustion(world):
+    q = world.query("_")
+    i = iter(q)
+
+    assert set(i) # full
+    assert not set(i) # empty
+
+    with pytest.raises(StopIteration):
+        next(i)
+
+
+def test_empty_nest(world):
+    q = world.query("(ChildOf, Name)")
+
+    assert not q
+    assert len(q) == 0
+    assert not set(q)
+
+
+def test_invalidation(world):
+    with pytest.raises(ValueError):
+        world.query("&&&")
+
+
+def test_ayn_rand(world):
+    q = world.query("_")
+    i = iter(q)
+
+    assert iter(i) is i
+    assert iter(q) is not i
+
+
+def test_orphaned(world):
+    q = world.query("_")
+    assert q
+
+    world.__exit__()
     with pytest.raises(ReferenceError):
-        assert not i
+        bool(q)
 
-def test_query_plan():
-    with fc.World() as world:
-        world.entity().name = "Foo"
-        q = world.query("$this == Foo")
-        print(q.plan)
+
+def test_abandonment(world):
+    q = world.query("_")
+    matches = set(q)
+
+    i = iter(q)
+    assert next(i) in matches
+    del i
+
+    assert set(q) == matches
+
+
+def test_plan(world, entities):
+    entities("Foo")
+    q = world.query("$this == Foo")
+    assert q.plan
+
+
+def test_cross_world(world, other):
+    a = world.entity()
+    b = other.entity_id(a.id)
+    q = world.query("_")
+
+    assert a in q
+    assert b not in q
+
+
+@pytest.mark.parametrize("operand", (
+    lambda _: None,
+    lambda _: -1,
+    lambda _: "foo",
+    lambda world: world,
+    lambda world: world.entity().id,
+))
+def test_bad_operand(world, operand):
+    q = world.query("_")
+    x = operand(world)
+    with pytest.raises(TypeError):
+        x in q
+
 #
