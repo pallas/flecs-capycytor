@@ -119,9 +119,6 @@ Query_contains(Query_t *self, Entity_t *other) {
     if (!World_has_Entity(self->world, other))
         return 0;
 
-    if (!ecs_is_alive(world, entity))
-        return 0;
-
     ecs_iter_t iter;
     if (!ecs_query_has(self->query, entity, &iter))
         return 0;
