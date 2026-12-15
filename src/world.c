@@ -8,6 +8,7 @@
 
 #include "common.h"
 #include "entity.h"
+#include "iter.h"
 #include "query.h"
 #include "world.h"
 #include "x-flecs.h"
@@ -301,6 +302,12 @@ World_contains(World_t *self, PyObject *key) {
     return World_lookup_entity(self, key, &entity);
 }
 
+static PyObject *
+World_iter(World_t *self) {
+    ecs_iter_t iter = ecs_children(self->world, 0);
+    return (PyObject *)Iter_make(self, (PyObject *)self, iter);
+}
+
 static PyMethodDef World_methods[] = {
     { "test", (PyCFunction)World_test, METH_NOARGS },
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
@@ -325,6 +332,7 @@ static /* const */ PySlot World_slots[] = {
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))World_dealloc),
     PySlot_FUNC(Py_mp_subscript, (void (*)(void))World_subscript),
     PySlot_FUNC(Py_sq_contains, (void (*)(void))World_contains),
+    PySlot_FUNC(Py_tp_iter, (void (*)(void))World_iter),
     PySlot_STATIC_DATA(Py_tp_methods, World_methods),
     PySlot_STATIC_DATA(Py_tp_getset, World_getset),
     PySlot_END,

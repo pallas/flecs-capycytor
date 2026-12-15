@@ -18,6 +18,21 @@ def test_new_entity():
                 "enabled": e.enabled,
             })
 
+def test_root_entity():
+    with fc.World() as world:
+        es = list(map(lambda i: world.entity(), range(4)))
+        for e in es:
+            for i in range(4):
+                world.entity().parent = e
+
+        x = world.entity()
+        for e in es:
+            assert e in world
+            for c in e:
+                assert c in e
+                assert c not in list(iter(world))
+                assert c not in x
+
 def test_scoped_entity():
     with fc.World() as world:
         (e := world.entity()).name = "e"

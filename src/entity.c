@@ -8,6 +8,7 @@
 
 #include "common.h"
 #include "entity.h"
+#include "iter.h"
 #include "world.h"
 #include "x-flecs.h"
 
@@ -526,6 +527,16 @@ Entity_contains(Entity_t *self, PyObject *key) {
     return Entity_lookup_entity(self, key, &entity);
 }
 
+static PyObject *
+Entity_iter(Entity_t *self) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    ecs_iter_t iter = ecs_children(world, self->entity);
+    return (PyObject *)Iter_make(self->world, (PyObject *)self, iter);
+}
+
 static PyMethodDef Entity_methods[] = {
     { "clear", (PyCFunction)Entity_clear, METH_NOARGS },
     { "delete", (PyCFunction)Entity_delete, METH_NOARGS },
@@ -556,6 +567,7 @@ static /* const */ PySlot Entity_slots[] = {
     PySlot_FUNC(Py_tp_richcompare, (void (*)(void))Entity_richcompare),
     PySlot_FUNC(Py_mp_subscript, (void (*)(void))Entity_subscript),
     PySlot_FUNC(Py_sq_contains, (void (*)(void))Entity_contains),
+    PySlot_FUNC(Py_tp_iter, (void (*)(void))Entity_iter),
     PySlot_STATIC_DATA(Py_tp_methods, Entity_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Entity_getset),
     PySlot_END,
