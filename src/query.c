@@ -94,7 +94,7 @@ Query_iter(Query_t *self) {
         return NULL;
 
     ecs_iter_t iter = ecs_query_iter(world, self->query);
-    return (PyObject *)Iter_make(self->world, self, iter);
+    return (PyObject *)Iter_make(self->world, (PyObject *)self, iter);
 }
 
 static Py_ssize_t

@@ -8,7 +8,6 @@
 
 #include "entity.h"
 #include "iter.h"
-#include "query.h"
 #include "world.h"
 #include "x-flecs.h"
 
@@ -17,7 +16,7 @@ PyTypeObject *Iter_type = NULL;
 typedef struct Iter_t {
     PyObject_HEAD
     World_t *world;
-    Query_t *query;
+    PyObject *owner;
     ecs_iter_t iter;
     int32_t row;
 } Iter_t;
@@ -50,7 +49,7 @@ Iter_to_World(Iter_t *self) {
 }
 
 Iter_t*
-Iter_make(World_t *world, Query_t *query, ecs_iter_t iter) {
+Iter_make(World_t *world, PyObject *owner, ecs_iter_t iter) {
     Iter_t *self = (Iter_t *)PyType_GenericAlloc(Iter_type, 0);
     if (!self)
         return PyErr_Format(PyExc_RuntimeError
@@ -60,7 +59,7 @@ Iter_make(World_t *world, Query_t *query, ecs_iter_t iter) {
             ), NULL;
 
     self->world = (World_t *)Py_NewRef((PyObject *)world);
-    self->query = (Query_t *)Py_NewRef((PyObject *)query);
+    self->owner = Py_NewRef(owner);
     self->iter = iter;
     self->row = 0;
 
@@ -73,10 +72,10 @@ Iter_dealloc(Iter_t *self) {
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
 
-    if (self->query)
+    if (self->owner)
         ecs_iter_fini(&self->iter);
 
-    Py_CLEAR(self->query);
+    Py_CLEAR(self->owner);
     Py_CLEAR(self->world);
     release((PyObject *)self);
     Py_CLEAR(type);
@@ -89,12 +88,12 @@ Iter_iternext(Iter_t *self) {
     if (!world)
         goto bail;
 
-    if (!self->query)
+    if (!self->owner)
         return NULL;
 
-    if (self->row >= self->iter.count) {
-        if (!ecs_query_next(&self->iter)) {
-            Py_CLEAR(self->query);
+    while (self->row >= self->iter.count) {
+        if (!ecs_iter_next(&self->iter)) {
+            Py_CLEAR(self->owner);
             return NULL;
         }
 
@@ -108,10 +107,10 @@ Iter_iternext(Iter_t *self) {
     return (PyObject *)entity;
 
 bail:
-    if (self->query)
+    if (self->owner)
         ecs_iter_fini(&self->iter);
 
-    Py_CLEAR(self->query);
+    Py_CLEAR(self->owner);
     return NULL;
 }
 
