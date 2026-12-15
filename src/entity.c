@@ -537,6 +537,16 @@ Entity_iter(Entity_t *self) {
     return (PyObject *)Iter_make(self->world, (PyObject *)self, iter);
 }
 
+static Py_hash_t
+Entity_hash(Entity_t *self) {
+    Py_hash_t hash = PyObject_Hash((PyObject *)self->world);
+    if (hash == -1)
+        return -1;
+
+    hash ^= (Py_uhash_t)self->entity;
+    return hash != -1 ? hash : -2;
+}
+
 static PyMethodDef Entity_methods[] = {
     { "clear", (PyCFunction)Entity_clear, METH_NOARGS },
     { "delete", (PyCFunction)Entity_delete, METH_NOARGS },
@@ -568,6 +578,7 @@ static /* const */ PySlot Entity_slots[] = {
     PySlot_FUNC(Py_mp_subscript, (void (*)(void))Entity_subscript),
     PySlot_FUNC(Py_sq_contains, (void (*)(void))Entity_contains),
     PySlot_FUNC(Py_tp_iter, (void (*)(void))Entity_iter),
+    PySlot_FUNC(Py_tp_hash, (void (*)(void))Entity_hash),
     PySlot_STATIC_DATA(Py_tp_methods, Entity_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Entity_getset),
     PySlot_END,
