@@ -90,48 +90,6 @@ def test_fixed_id_in_use():
         assert(e.id == f.id)
         assert(e.version != f.version)
 
-def test_versioned_entity():
-    with fc.World() as world:
-        es = list(map(lambda i: world.entity(), range(4)))
-        for e in es:
-            assert(e.alive)
-            print({
-                "id": e.id,
-                "version": e.version,
-                "valid": e.valid,
-                "alive": e.alive,
-                "exists": e.exists,
-                "enabled": e.enabled,
-            })
-
-            e.version = e.version + 1
-            assert(e.alive)
-            print({
-                "id": e.id,
-                "version": e.version,
-                "valid": e.valid,
-                "alive": e.alive,
-                "exists": e.exists,
-                "enabled": e.enabled,
-            })
-
-            e.version = 10000
-            assert(e.alive)
-            assert(e.version == 10000)
-            print({
-                "id": e.id,
-                "version": e.version,
-                "valid": e.valid,
-                "alive": e.alive,
-                "exists": e.exists,
-                "enabled": e.enabled,
-            })
-
-    for e in es:
-        assert(not e.valid)
-        with pytest.raises(ReferenceError):
-            e.version = e.version + 1
-
 def test_clear_entity():
     with fc.World() as world:
         es = list(map(lambda i: world.entity().clear(), range(4)))

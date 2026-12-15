@@ -139,27 +139,6 @@ Entity_G_version(Entity_t *self, void *closure) {
     return PyLong_FromUnsignedLongLong(ecs_get_version(self->entity));
 }
 
-static int
-Entity_S_version(Entity_t *self, PyObject *value, void *closure) {
-    ecs_world_t *world = Entity_inhabits_World(self);
-    if (!world)
-        return -1;
-
-    if (!value) return PyErr_Format(PyExc_TypeError
-        , "Cannot delete `version` from %R in %R"
-        , (PyObject *)self
-        , self->world
-        ), -1;
-
-    uint32_t version = 0;
-    if (PyLong_AsUInt32(value, &version))
-        return -1;
-
-    self->entity = ECS_GENERATION_SET(self->entity, version);
-    ecs_set_version(world, self->entity);
-    return 0;
-}
-
 static PyObject*
 Entity_G_valid(Entity_t *self, void *closure) {
     ecs_world_t *world = Entity_to_World(self);
@@ -564,7 +543,7 @@ static PyGetSetDef Entity_getset[] = {
     { "path", (getter)Entity_G_path },
     { "symbol", (getter)Entity_G_symbol, (setter)Entity_S_symbol },
     { "valid", (getter)Entity_G_valid },
-    { "version", (getter)Entity_G_version, (setter)Entity_S_version },
+    { "version", (getter)Entity_G_version },
     { NULL },
 };
 
