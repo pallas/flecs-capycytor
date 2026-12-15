@@ -59,7 +59,7 @@ Iter_make(World_t *world, PyObject *owner, ecs_iter_t iter) {
             ), NULL;
 
     self->world = (World_t *)Py_NewRef((PyObject *)world);
-    self->owner = Py_NewRef(owner);
+    self->owner = iter.next ? Py_NewRef(owner) : NULL;
     self->iter = iter;
     self->row = 0;
 
