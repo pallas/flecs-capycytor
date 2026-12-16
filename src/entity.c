@@ -315,15 +315,15 @@ Entity_G_parent(Entity_t *self, void *closure) {
     Py_RETURN_NONE;
 }
 
-static ecs_entity_t
+static bool
 Entity_name_collision(ecs_world_t *world, Entity_t *self, Entity_t *at) {
     const char *name = ecs_get_name(world, self->entity);
     if (!name)
-        return 0;
+        return false;
 
     ecs_entity_t other = ecs_lookup_child(world, at ? at->entity : 0, name);
     if (!other || other == self->entity)
-        return 0;
+        return false;
 
     char *path = ecs_get_path(world, other);
     PyErr_Format(PyExc_ValueError
@@ -334,7 +334,7 @@ Entity_name_collision(ecs_world_t *world, Entity_t *self, Entity_t *at) {
         , self->world
         );
     ecs_os_free(path);
-    return -1;
+    return true;
 }
 
 static int
