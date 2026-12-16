@@ -344,7 +344,7 @@ Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
         return -1;
 
     if (!value || Py_IsNone((PyObject *)value)) {
-        if (Entity_name_collision(world, self, value))
+        if (Entity_name_collision(world, self, NULL))
             return -1;
 
         ecs_remove_pair(world, self->entity, EcsChildOf, EcsWildcard);
