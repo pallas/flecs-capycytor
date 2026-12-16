@@ -5,6 +5,7 @@
 #include <Python.h>
 #include <flecs.h>
 #include <assert.h>
+#include <inttypes.h>
 
 #include "common.h"
 #include "entity.h"
@@ -127,57 +128,208 @@ World_test(World_t *self, PyObject *unused) {
 }
 
 static PyObject*
-World_entity(World_t *self, PyObject *unused) {
-    ecs_entity_t entity = ecs_new(self->world);
+World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
+    static char *const keywords[] = {
+        "name",
+        "id",
+        "parent",
+        "alias",
+        "symbol",
+        NULL
+    };
+
+    struct opts {
+        PyObject *id;
+        PyObject *parent;
+        PyObject *name;
+        PyObject *alias;
+        PyObject *symbol;
+    } opts = { NULL };
+
+    if (!PyArg_ParseTupleAndKeywords(
+        args, kwargs, "|O$OOOO:entity", keywords
+        , &opts.name
+        , &opts.id
+        , &opts.parent
+        , &opts.alias
+        , &opts.symbol
+    )) return NULL;
+
+    bool low_id = false;
+    ecs_entity_t entity = 0;
+    if (opts.id && PyUnicode_Check(opts.id)) {
+        int do_low = PyUnicode_EqualToUTF8(opts.id, "low");
+        if (do_low < 0)
+            return NULL;
+        else if (!do_low)
+            return PyErr_Format(PyExc_ValueError
+                , "Invalid %N ID mode %R"
+                , Entity_type
+                , opts.id
+                );
+
+        low_id = true;
+    } else if (opts.id && PyTuple_Check(opts.id)) {
+        uint32_t id, version;
+        if (fc_unpack_uint32s(opts.id, &id, &version))
+            return NULL;
+
+        assert(id == ecs_strip_generation(id));
+        if (!id)
+            return PyErr_Format(PyExc_ValueError
+                , "Invalid %N id %" PRIu32 " in %R"
+                , Entity_type
+                , id
+                , opts.id
+                );
+
+        if (ecs_get_alive(self->world, id))
+            return PyErr_Format(PyExc_ValueError
+                , "%N #%S already alive in %R"
+                , Entity_type
+                , opts.id
+                , self
+                );
+
+        if (version > (ECS_GENERATION_MASK >> 32))
+            return PyErr_Format(PyExc_ValueError
+                , "Invalid %N id %" PRIu32 " in %R"
+                , Entity_type
+                , version
+                , opts.id
+                );
+
+        entity = ECS_GENERATION_SET(id, version);
+    } else if (opts.id && !Py_IsNone(opts.id)) {
+        uint32_t id;
+        if (PyLong_AsUInt32(opts.id, &id))
+            return NULL;
+
+        if (!id)
+            return PyErr_Format(PyExc_ValueError
+                , "Invalid %N ID %R"
+                , Entity_type
+                , opts.id
+                );
+
+        assert(id == ecs_strip_generation(id));
+        if (ecs_get_alive(self->world, id))
+            return PyErr_Format(PyExc_ValueError
+                , "%N #%S already alive in %R"
+                , Entity_type
+                , opts.id
+                , self
+                );
+
+        entity = x_ecs_get_any(self->world, id) ?: id;
+    }
+
+    ecs_entity_t parent = 0;
+    if (opts.parent && !Py_IsNone(opts.parent)) {
+        parent = to_Entity(self, (Entity_t *)opts.parent);
+        if (!parent)
+            return NULL;
+    } else if (!opts.parent) {
+        parent = ecs_get_scope(self->world);
+    }
+
+    const char * name = NULL;
+    if (opts.name && !Py_IsNone(opts.name)) {
+        name = fc_as_utf8(opts.name);
+        if (!name)
+            return NULL;
+
+        ecs_entity_t other = ecs_lookup_child(self->world, parent, name);
+        if (other) {
+            char *path = ecs_get_path(self->world, other);
+            PyErr_Format(PyExc_ValueError
+                , "Cannot create %N %R, name collision with %s in %R"
+                , Entity_type
+                , opts.name
+                , path ?: name
+                , self
+                );
+            ecs_os_free(path);
+
+            return NULL;
+        }
+    }
+
+    const char * alias = NULL;
+    if (opts.alias && !Py_IsNone(opts.alias)) {
+        alias = fc_as_utf8(opts.alias);
+        if (!alias)
+            return NULL;
+
+        ecs_entity_t other = x_ecs_lookup_alias(self->world, alias);
+        if (other) {
+            char *path = ecs_get_path(self->world, other);
+            PyErr_Format(PyExc_ValueError
+                , "Cannot create %N %R, alias collision with %s in %R"
+                , Entity_type
+                , opts.alias
+                , path ?: alias
+                , self
+                );
+            ecs_os_free(path);
+
+            return NULL;
+        }
+    }
+
+    const char * symbol = NULL;
+    if (opts.symbol && !Py_IsNone(opts.symbol)) {
+        symbol = fc_as_utf8(opts.symbol);
+        if (!symbol)
+            return NULL;
+
+        ecs_entity_t other = ecs_lookup_symbol(self->world, symbol, false, false);
+        if (other) {
+            char *path = ecs_get_path(self->world, other);
+            PyErr_Format(PyExc_ValueError
+                , "Cannot create %N %R, symbol collision with %s in %R"
+                , Entity_type
+                , opts.symbol
+                , path ?: symbol
+                , self
+                );
+            ecs_os_free(path);
+
+            return NULL;
+        }
+    }
+
+    if (entity) {
+        ecs_make_alive(self->world, entity);
+        if (!ecs_is_alive(self->world, entity))
+            return PyErr_Format(PyExc_RuntimeError
+                , "Failed to initialize %N #%S in %R"
+                , Entity_type
+                , opts.id
+                , self
+                );
+    } else {
+        entity = low_id ? ecs_new_low_id(self->world) : ecs_new(self->world);
+    }
+
     if (!entity)
         return PyErr_Format(PyExc_RuntimeError
-            , "Failed to initalize %N in %R"
+            , "Failed to initialize %N in %R"
             , Entity_type
             , self
             );
 
-    ecs_entity_t scope = ecs_get_scope(self->world);
-    if (scope)
-        ecs_add_pair(self->world, entity, EcsChildOf, scope);
+    if (parent)
+        ecs_add_pair(self->world, entity, EcsChildOf, parent);
 
-    Entity_t *object = Entity_make(self, entity);
-    if (object)
-        return (PyObject *)object;
+    if (name)
+        ecs_set_name(self->world, entity, name);
 
-    ecs_delete(self->world, entity);
-    return NULL;
-}
+    if (alias)
+        ecs_set_alias(self->world, entity, alias);
 
-static PyObject*
-World_entity_id(World_t *self, PyObject *arg) {
-
-    uint32_t value = 0;
-    if (PyLong_AsUInt32(arg, &value))
-        return NULL;
-
-    ecs_id_t id = ecs_strip_generation(value);
-    if (ecs_is_valid(self->world, id))
-        return PyErr_Format(PyExc_ValueError
-            , "%N #%S already alive in %R"
-            , Entity_type
-            , arg
-            , self
-            );
-
-    ecs_entity_t entity = x_ecs_get_any(self->world, id) ?: id;
-    ecs_make_alive(self->world, entity);
-
-    if (!ecs_is_valid(self->world, entity))
-        return PyErr_Format(PyExc_RuntimeError
-            , "Failed to initialize %N #%S in %R"
-            , Entity_type
-            , arg
-            , self
-            );
-
-    ecs_entity_t scope = ecs_get_scope(self->world);
-    if (scope)
-        ecs_add_pair(self->world, entity, EcsChildOf, scope);
+    if (symbol)
+        ecs_set_symbol(self->world, entity, symbol);
 
     Entity_t *object = Entity_make(self, entity);
     if (object)
@@ -312,8 +464,7 @@ static PyMethodDef World_methods[] = {
     { "test", (PyCFunction)World_test, METH_NOARGS },
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
-    { "entity", (PyCFunction)World_entity, METH_NOARGS },
-    { "entity_id", (PyCFunction)World_entity_id, METH_O },
+    { "entity", (PyCFunction)(void (*)(void))World_entity, METH_VARARGS | METH_KEYWORDS },
     { "query", (PyCFunction)World_query, METH_O },
     { NULL },
 };

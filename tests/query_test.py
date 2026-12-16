@@ -118,7 +118,7 @@ def test_plan(world, entities):
 
 def test_cross_world(world, other):
     a = world.entity()
-    b = other.entity_id(a.id)
+    b = other.entity(id=a.id)
     q = world.query("_")
 
     assert a in q

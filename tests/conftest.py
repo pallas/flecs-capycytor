@@ -18,10 +18,8 @@ def entities(world):
             parts = path.split(".")
             for i, name in enumerate(parts):
                 if parts[:i + 1] not in world:
-                    entity = world.entity()
-                    if i:
-                        entity.parent = world[parts[:i]]
-                    entity.name = name
+                    parent = world[parts[:i]] if i else None
+                    entity = world.entity(name=name, parent=parent)
 
         return [ world[path] for path in paths ]
 

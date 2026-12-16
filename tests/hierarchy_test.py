@@ -33,6 +33,7 @@ def test_iter(world, entities):
 
     assert set(world) == initial | { a, d }
 
+
 def test_parenthood(world, entities):
     a, b = entities("a", "b")
     assert a.parent is None
@@ -106,6 +107,17 @@ def test_reparent(world, entities):
     assert "a.b.c" not in world
 
 
+def test_deparenting(world, entities):
+    xs = a, a_b = entities("a", "a.b")
+    a_b.parent = None
+
+    assert a_b.parent is None
+    assert a_b.path == "b"
+    assert world["b"] == a_b
+    assert "b" not in a
+    assert a_b not in a
+
+
 def test_rename(world, entities):
     xs = a, a_b, a_b_c = entities("a", "a.b", "a.b.c")
 
@@ -156,6 +168,16 @@ def test_reparent_collision(entities):
     d_b.parent = a
     assert d_b.parent == a
     assert d_b.path == "a.b"
+
+
+def test_deparent_collision(world, entities):
+    a, a_b, b = entities("a", "a.b", "b")
+
+    with pytest.raises(ValueError):
+        a_b.parent = None
+
+    assert a_b.parent == a
+    assert world["b"] == b
 
 
 def test_reroot_collision(entities):
@@ -215,8 +237,22 @@ def test_scope(world, entities):
     world.scope = a
     assert world.scope == a
 
-    b, = entities("b")
+    b = world.entity("b")
     assert b.parent == a
     assert b.path == "a.b"
+
+    c = world.entity(name="c", parent=None)
+    assert c.parent is None
+
+
+def test_parenting(world):
+    a = world.entity("a")
+    b = world.entity("b", parent=a)
+    c = world.entity("c", parent=b)
+    assert c.path == "a.b.c"
+    assert world["a","b","c"] == c
+
+    with pytest.raises(ValueError):
+        world.entity("b", parent=a)
 
 #
