@@ -6,6 +6,7 @@
 
 #include <stdbool.h>
 
+#include "common.h"
 #include "entity.h"
 #include "iter.h"
 #include "os_api.h"
@@ -23,7 +24,7 @@ register_Version(PyObject *module) {
 static PyObject*
 fc__core_abort(PyObject *self, PyObject *arg) {
     PyObject *repr = PyObject_Repr(arg);
-    const char *msg = PyUnicode_AsUTF8AndSize(repr, NULL);
+    const char *msg = fc_as_utf8(repr);
     ecs_abort(ECS_INVALID_OPERATION, "%s", msg);
     Py_XDECREF(repr);
     Py_UNREACHABLE();

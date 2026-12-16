@@ -4,7 +4,9 @@
 #define Py_LIMITED_API 0x030F0000
 #include <Python.h>
 #include <flecs.h>
+#include <string.h>
 
+#include "common.h"
 #include "world.h"
 #include "entity.h"
 #include "x-flecs.h"
@@ -20,7 +22,7 @@ fc_lookup_path_iter(ecs_world_t *world, ecs_entity_t entity, PyObject *iter, ecs
             return -1;
         }
 
-        const char *name = PyUnicode_AsUTF8AndSize(item, NULL);
+        const char *name = fc_as_utf8(item);
         if (!name) {
             Py_DECREF(item);
             Py_DECREF(iter);
@@ -42,6 +44,24 @@ fc_lookup_path_iter(ecs_world_t *world, ecs_entity_t entity, PyObject *iter, ecs
 
     *result = entity;
     return entity != 0;
+}
+
+const char *
+fc_as_utf8(PyObject *value) {
+    Py_ssize_t size;
+    const char *string = PyUnicode_AsUTF8AndSize(value, &size);
+    if (!string)
+        return NULL;
+
+    if (!memchr(string, '\0', size))
+        return string;
+
+    PyErr_Format(PyExc_ValueError
+            , "Embedded NUL in string %R"
+            , value
+            );
+
+    return NULL;
 }
 
 /**/

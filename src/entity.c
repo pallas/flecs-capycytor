@@ -229,7 +229,7 @@ Entity_S_name(Entity_t *self, PyObject *value, void *closure) {
     if (!value || Py_IsNone(value)) {
         ecs_set_name(world, self->entity, NULL);
     } else {
-        const char *name = PyUnicode_AsUTF8AndSize(value, NULL);
+        const char *name = fc_as_utf8(value);
         if (!name)
             return -1;
 
@@ -277,7 +277,7 @@ Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
     if (!value || Py_IsNone(value)) {
         ecs_set_alias(world, self->entity, NULL);
     } else {
-        const char *alias = PyUnicode_AsUTF8AndSize(value, NULL);
+        const char *alias = fc_as_utf8(value);
         if (!alias)
             return -1;
 
@@ -410,7 +410,7 @@ Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
     if (!value || Py_IsNone(value)) {
         ecs_set_symbol(world, self->entity, NULL);
     } else {
-        const char *symbol = PyUnicode_AsUTF8AndSize(value, NULL);
+        const char *symbol = fc_as_utf8(value);
         if (!symbol)
             return -1;
 
@@ -463,7 +463,7 @@ Entity_lookup_entity(Entity_t *self, PyObject *key, ecs_entity_t *result) {
         *result = 0;
         return ecs_get_parent(world, entity->entity) == self->entity;
     } else if (PyUnicode_Check(key)) {
-        const char *name = PyUnicode_AsUTF8AndSize(key, NULL);
+        const char *name = fc_as_utf8(key);
         if (!name)
             return -1;
 

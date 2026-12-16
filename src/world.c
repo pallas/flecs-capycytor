@@ -217,7 +217,7 @@ static PyObject*
 World_query(World_t *self, PyObject *arg) {
 
     if (PyUnicode_Check(arg)) {
-        const char *expr = PyUnicode_AsUTF8AndSize(arg, NULL);
+        const char *expr = fc_as_utf8(arg);
         if (!expr)
             return NULL;
 
@@ -259,7 +259,7 @@ World_lookup_entity(World_t *self, PyObject *key, ecs_entity_t *result) {
         *result = ecs_get_alive(self->world, value);
         return 0 != *result;
     } else if (PyUnicode_Check(key)) {
-        const char *name = PyUnicode_AsUTF8AndSize(key, NULL);
+        const char *name = fc_as_utf8(key);
         if (!name)
             return -1;
 
