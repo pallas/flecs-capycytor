@@ -458,7 +458,7 @@ Entity_lookup_entity(Entity_t *self, PyObject *key, ecs_entity_t *result) {
     if (PyObject_TypeCheck(key, Entity_type)) {
         Entity_t *entity = (Entity_t *)key;
         if (!World_has_Entity(self->world, entity))
-            return -1;
+            return 0;
 
         *result = 0;
         return ecs_get_parent(world, entity->entity) == self->entity;
