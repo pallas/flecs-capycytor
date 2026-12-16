@@ -61,6 +61,7 @@ sources = [
 
 [tool.poe.tasks]
 vendor = { script = "scripts.vendor:main" }
+release = { cmd = "scripts/release.sh", use_exec = true }
 
 [tool.uv]
 cache-keys = [
