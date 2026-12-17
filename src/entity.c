@@ -536,9 +536,100 @@ Entity_hash(Entity_t *self) {
     return hash != -1 ? hash : -2;
 }
 
+static ecs_id_t
+to_ID(World_t *world, PyObject *value) {
+    if (PyObject_TypeCheck(value, Entity_type)) {
+        return to_Entity(world, (Entity_t *)value);
+    } else if (Py_IsNone(value)) {
+        return EcsAny;
+    } else if Py_Is(value, Py_Ellipsis) {
+        return EcsWildcard;
+    } else if (PyTuple_Check(value)) {
+        PyObject *relation;
+        PyObject *target;
+        if (fc_unpack_types(value, Entity_type, &relation, &target))
+            return 0;
+
+        ecs_entity_t r =
+            Py_IsNone(relation) ? EcsAny :
+            Py_Is(relation, Py_Ellipsis) ? EcsWildcard :
+            to_Entity(world, (Entity_t *)relation);
+        if (!r)
+            return 0;
+
+        ecs_entity_t t =
+            Py_IsNone(target) ? EcsAny :
+            Py_Is(target, Py_Ellipsis) ? EcsWildcard :
+            to_Entity(world, (Entity_t *)target);
+        if (!t)
+            return 0;
+
+        return ecs_pair(r, t);
+    }
+
+    PyErr_Format(PyExc_TypeError
+        , "Expected %N | ... | None | tuple[%N|...|None, %N|...|None], got %R"
+        , Entity_type
+        , Entity_type
+        , Entity_type
+        , value
+        );
+    return 0;
+}
+
+static PyObject *
+Entity_add(Entity_t *self, PyObject *value) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    ecs_id_t id = to_ID(self->world, value);
+    if (!id)
+        return NULL;
+
+    if (!ecs_id_is_valid(world, id))
+        return PyErr_Format(PyExc_ValueError
+            , "Invalid ID %R"
+            , value
+            );
+
+    ecs_add_id(world, self->entity, id);
+    Py_RETURN_NONE;
+}
+
+static PyObject *
+Entity_sub(Entity_t *self, PyObject *value) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    ecs_id_t id = to_ID(self->world, value);
+    if (!id)
+        return NULL;
+
+    ecs_remove_id(world, self->entity, id);
+    Py_RETURN_NONE;
+}
+
+static PyObject *
+Entity_has(Entity_t *self, PyObject *value) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    ecs_id_t id = to_ID(self->world, value);
+    if (!id)
+        return NULL;
+
+    return PyBool_FromLong(ecs_has_id(world, self->entity, id));
+}
+
 static PyMethodDef Entity_methods[] = {
     { "clear", (PyCFunction)Entity_clear, METH_NOARGS },
     { "delete", (PyCFunction)Entity_delete, METH_NOARGS },
+    { "add", (PyCFunction)Entity_add, METH_O },
+    { "sub", (PyCFunction)Entity_sub, METH_O },
+    { "has", (PyCFunction)Entity_has, METH_O },
     { NULL },
 };
 
