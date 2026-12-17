@@ -1,2 +1,6 @@
-recursive-include src *.h
-recursive-include vendor *.h
+recursive-include src/ *.c *.h
+graft scripts/
+graft tests/
+graft vendor/
+global-exclude *~
+global-exclude *.py[cod]
