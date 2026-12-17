@@ -24,8 +24,14 @@ register_Version(PyObject *module) {
 static PyObject*
 fc__core_abort(PyObject *self, PyObject *arg) {
     PyObject *repr = PyObject_Repr(arg);
-    const char *msg = fc_as_utf8(repr);
-    if (true) ecs_abort(ECS_INVALID_OPERATION, "%s", msg);
+
+    const char *msg = repr ? fc_as_utf8(repr) : NULL;
+    if (!msg)
+        PyErr_Clear();
+
+    if (true)
+        ecs_abort(ECS_INVALID_OPERATION, "%s", msg ?: "<unrepresentable object>");
+
     Py_XDECREF(repr);
     Py_UNREACHABLE();
     return NULL;
