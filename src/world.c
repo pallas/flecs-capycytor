@@ -21,25 +21,31 @@ typedef struct World_t {
 
 inline
 ecs_world_t *
-(to_World)(World_t *self, PyObject *other) {
-    if (!PyObject_TypeCheck((PyObject *)self, World_type))
-        return PyErr_Format(PyExc_TypeError
+to_World(World_t *self, PyObject *other) {
+    if (!PyObject_TypeCheck((PyObject *)self, World_type)) {
+        PyErr_Format(PyExc_TypeError
             , "Expected %N, got %R"
             , World_type
             , (PyObject *)self
-            ), NULL;
+            );
+        return NULL;
+    }
 
-    if (!self->active) return (other
-        ? PyErr_Format(PyExc_ReferenceError
-            , "%R belongs to finalized %R"
-            , other
-            , (PyObject *)self
-            )
-        : PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            )
-        ), NULL;
+    if (!self->active) {
+        if (other) {
+            PyErr_Format(PyExc_ReferenceError
+                , "%R belongs to finalized %R"
+                , other
+                , (PyObject *)self
+                );
+        } else {
+            PyErr_Format(PyExc_ReferenceError
+                , "%R finalized"
+                , (PyObject *)self
+                );
+        }
+        return NULL;
+    }
 
     return self->world;
 }

@@ -21,21 +21,25 @@ typedef struct Iter_t {
 
 inline
 ecs_iter_t *
-(to_Iter)(World_t *world, Iter_t *self) {
-    if (!self || !PyObject_TypeCheck((PyObject *)self, Iter_type))
-        return PyErr_Format(PyExc_TypeError
+to_Iter(World_t *world, Iter_t *self) {
+    if (!self || !PyObject_TypeCheck((PyObject *)self, Iter_type)) {
+        PyErr_Format(PyExc_TypeError
             , "Expected %N, got %R"
             , Iter_type
             , (PyObject *)self
-            ), NULL;
+            );
+        return NULL;
+    }
 
-    if (world && !Py_Is((PyObject *)world, (PyObject *)self->world))
-        return PyErr_Format(PyExc_ValueError
+    if (world && !Py_Is((PyObject *)world, (PyObject *)self->world)) {
+        PyErr_Format(PyExc_ValueError
             , "%R is in %R, not %R"
             , (PyObject *)self
             , self->world
             , (PyObject *)world
-            ), NULL;
+            );
+        return NULL;
+    }
 
     return &self->iter;
 }
@@ -49,12 +53,14 @@ Iter_to_World(Iter_t *self) {
 Iter_t*
 Iter_make(World_t *world, PyObject *owner, ecs_iter_t iter) {
     Iter_t *self = (Iter_t *)PyType_GenericAlloc(Iter_type, 0);
-    if (!self)
-        return PyErr_Format(PyExc_RuntimeError
+    if (!self) {
+        PyErr_Format(PyExc_RuntimeError
             , "Failed to initialize %N in %R"
             , Iter_type
             , world
-            ), NULL;
+            );
+        return NULL;
+    }
 
     self->world = (World_t *)Py_NewRef((PyObject *)world);
     self->owner = iter.next ? Py_NewRef(owner) : NULL;

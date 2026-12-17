@@ -21,20 +21,24 @@ typedef struct Query_t {
 inline
 ecs_query_t *
 (to_Query)(World_t *world, Query_t *self) {
-    if (!self || !PyObject_TypeCheck((PyObject *)self, Query_type))
-        return PyErr_Format(PyExc_TypeError
+    if (!self || !PyObject_TypeCheck((PyObject *)self, Query_type)) {
+        PyErr_Format(PyExc_TypeError
             , "Expected %N, got %R"
             , Query_type
             , (PyObject *)self
-            ), NULL;
+            );
+        return NULL;
+    }
 
-    if (world && !Py_Is((PyObject *)world, (PyObject *)self->world))
-        return PyErr_Format(PyExc_ValueError
+    if (world && !Py_Is((PyObject *)world, (PyObject *)self->world)) {
+        PyErr_Format(PyExc_ValueError
             , "%R is in %R, not %R"
             , (PyObject *)self
             , self->world
             , (PyObject *)world
-            ), NULL;
+            );
+        return NULL;
+    }
 
     return self->query;
 }
@@ -48,12 +52,14 @@ Query_to_World(Query_t *self) {
 Query_t*
 Query_make(World_t *world, ecs_query_t *query) {
     Query_t *self = (Query_t *)PyType_GenericAlloc(Query_type, 0);
-    if (!self)
-        return PyErr_Format(PyExc_RuntimeError
+    if (!self) {
+        PyErr_Format(PyExc_RuntimeError
             , "Failed to initialize %N in %R"
             , Query_type
             , world
-            ), NULL;
+            );
+        return NULL;
+    }
 
     self->world = (World_t *)Py_NewRef((PyObject *)world);
     self->query = query;

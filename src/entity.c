@@ -29,28 +29,33 @@ World_has_Entity(World_t *world, Entity_t *entity) {
 
 inline
 ecs_entity_t
-(to_Entity)(World_t *world, Entity_t *self) {
-    if (!self || !PyObject_TypeCheck((PyObject *)self, Entity_type))
-        return PyErr_Format(PyExc_TypeError
+to_Entity(World_t *world, Entity_t *self) {
+    if (!self || !PyObject_TypeCheck((PyObject *)self, Entity_type)) {
+        PyErr_Format(PyExc_TypeError
             , "Expected %N, got %R"
             , Entity_type
             , (PyObject *)self
-            ), 0;
+            );
+        return 0;
+    }
 
-    if (world && !Py_Is((PyObject *)world, (PyObject *)self->world))
-        return PyErr_Format(PyExc_ValueError
+    if (world && !Py_Is((PyObject *)world, (PyObject *)self->world)) {
+        PyErr_Format(PyExc_ValueError
             , "%R is in %R, not %R"
             , (PyObject *)self
             , self->world
             , (PyObject *)world
-            ), 0;
+            );
+        return 0;
+    }
 
     if (world && !ecs_is_alive(to_World(world, NULL), self->entity)) {
-        return PyErr_Format(PyExc_ReferenceError
+        PyErr_Format(PyExc_ReferenceError
             , "%R is not alive in %R"
             , (PyObject *)self
             , (PyObject *)world
-            ), 0;
+            );
+        return 0;
     }
 
     return self->entity;
@@ -69,12 +74,14 @@ Entity_inhabits_World(Entity_t *self) {
     if (!world)
         return NULL;
 
-    if (!ecs_is_alive(world, self->entity))
-        return PyErr_Format(PyExc_ReferenceError
+    if (!ecs_is_alive(world, self->entity)) {
+        PyErr_Format(PyExc_ReferenceError
             , "%R is not alive in %R"
             , (PyObject *)self
             , self->world
-            ), NULL;
+            );
+        return NULL;
+    }
 
     return world;
 }
@@ -82,12 +89,14 @@ Entity_inhabits_World(Entity_t *self) {
 Entity_t*
 Entity_make(World_t *world, ecs_entity_t entity) {
     Entity_t *self = (Entity_t *)PyType_GenericAlloc(Entity_type, 0);
-    if (!self)
-        return PyErr_Format(PyExc_RuntimeError
+    if (!self) {
+        PyErr_Format(PyExc_RuntimeError
             , "Failed to initialize %N in %R"
             , Entity_type
             , world
-            ), NULL;
+            );
+        return NULL;
+    }
 
     self->world = (World_t *)Py_NewRef((PyObject *)world);
     self->entity = entity;
@@ -190,11 +199,14 @@ Entity_S_enabled(Entity_t *self, PyObject *value, void *closure) {
     if (!world)
         return -1;
 
-    if (!value) return PyErr_Format(PyExc_TypeError
-        , "Cannot delete `enabled` from %R in %R"
-        , (PyObject *)self
-        , self->world
-        ), -1;
+    if (!value) {
+        PyErr_Format(PyExc_TypeError
+            , "Cannot delete `enabled` from %R in %R"
+            , (PyObject *)self
+            , self->world
+            );
+        return -1;
+    }
 
     int enable = PyObject_IsTrue(value);
     if (enable < 0)
@@ -355,13 +367,15 @@ Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
             return -1;
 
         for (ecs_entity_t i = value->entity ; i ; i = ecs_get_parent(world, i))
-            if (i == self->entity)
-                return PyErr_Format(PyExc_ValueError
+            if (i == self->entity) {
+                PyErr_Format(PyExc_ValueError
                     , "%R is an ancestor of %R in %R"
                     , self
                     , value
                     , self->world
-                    ), -1;
+                    );
+                return -1;
+            }
 
         ecs_add_pair(world, self->entity, EcsChildOf, value->entity);
         return 0;
