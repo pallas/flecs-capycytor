@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
-# SPDX-License-Identifier: CC0 1.0 Universal
+# SPDX-License-Identifier: 0BSD
 # Author: Derrick Lyndon Pallas <derrick@pallas.us>
 set -euo pipefail
 trap 'exit 130' INT

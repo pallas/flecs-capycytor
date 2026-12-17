@@ -1,7 +1,8 @@
 [project]
 name = "flecs-capycytor"
 version = "0.2.1"
-license-files = [ "LICENSE", "vendor/**/LICENSE*" ]
+license = "MIT"
+license-files = [ "LICENSE.MIT", "LICENSE.0BSD", "vendor/**/LICENSE*" ]
 description = "Add your description here"
 readme = "README.md"
 authors = [

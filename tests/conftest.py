@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: 0BSD
+# Author: Derrick Lyndon Pallas <derrick@pallas.us>
+
 import pytest
 import flecs_capycytor as fc
 

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: 0BSD
 # Author: Derrick Lyndon Pallas <derrick@pallas.us>
 
 # /// script

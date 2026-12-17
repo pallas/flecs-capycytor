@@ -1,7 +1,4 @@
-# SPDX-License-Identifier: MIT
-# Author: Derrick Lyndon Pallas <derrick@pallas.us>
-
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: 0BSD
 # Author: Derrick Lyndon Pallas <derrick@pallas.us>
 
 import pytest

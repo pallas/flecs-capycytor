@@ -68,4 +68,9 @@ This project is a toy, created to explore the intersection of Python,
 entity-component systems, and batch processing of component data via the
 buffer protocol.
 
-License: [MIT](https://opensource.org/licenses/MIT)
+License:
+* `src/` [MIT](https://opensource.org/licenses/MIT)
+* `tests/` [0BSD](https://opensource.org/license/0bsd)
+* `scripts/` [0BSD](https://opensource.org/license/0bsd)
+* `vendor/flecs/` [MIT](https://opensource.org/licenses/MIT)
+* `vendor/pythoncapi_compat/` [0BSD](https://opensource.org/license/0bsd)
