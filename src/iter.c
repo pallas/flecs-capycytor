@@ -53,7 +53,7 @@ Iter_make(World_t *world, PyObject *owner, ecs_iter_t iter) {
     Iter_t *self = (Iter_t *)PyType_GenericAlloc(Iter_type, 0);
     if (!self)
         return PyErr_Format(PyExc_RuntimeError
-            , "Failed to initalize %N in %R"
+            , "Failed to initialize %N in %R"
             , Iter_type
             , world
             ), NULL;

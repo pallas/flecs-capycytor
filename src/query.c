@@ -52,7 +52,7 @@ Query_make(World_t *world, ecs_query_t *query) {
     Query_t *self = (Query_t *)PyType_GenericAlloc(Query_type, 0);
     if (!self)
         return PyErr_Format(PyExc_RuntimeError
-            , "Failed to initalize %N in %R"
+            , "Failed to initialize %N in %R"
             , Query_type
             , world
             ), NULL;

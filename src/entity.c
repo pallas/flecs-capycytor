@@ -87,7 +87,7 @@ Entity_make(World_t *world, ecs_entity_t entity) {
     Entity_t *self = (Entity_t *)PyType_GenericAlloc(Entity_type, 0);
     if (!self)
         return PyErr_Format(PyExc_RuntimeError
-            , "Failed to initalize %N in %R"
+            , "Failed to initialize %N in %R"
             , Entity_type
             , world
             ), NULL;
