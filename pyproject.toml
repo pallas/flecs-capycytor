@@ -1,6 +1,6 @@
 [project]
 name = "flecs-capycytor"
-version = "0.1.4"
+version = "0.2.0"
 license-files = [ "LICENSE", "vendor/**/LICENSE*" ]
 description = "Add your description here"
 readme = "README.md"
