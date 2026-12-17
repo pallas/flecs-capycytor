@@ -10,6 +10,10 @@ authors = [
 requires-python = ">=3.15"
 dependencies = []
 
+[project.urls]
+GitHub = "https://github.com/pallas/flecs-capycytor"
+PyPI = "https://pypi.org/project/flecs-capycytor/"
+
 [project.optional-dependencies]
 numpy = []
 
