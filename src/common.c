@@ -4,6 +4,7 @@
 #define Py_LIMITED_API 0x030F0000
 #include <Python.h>
 #include <flecs.h>
+#include <assert.h>
 #include <string.h>
 
 #include "common.h"
@@ -62,6 +63,29 @@ fc_as_utf8(PyObject *value) {
             );
 
     return NULL;
+}
+
+int
+fc_unpack_n_uint32s(PyObject *tuple, size_t n, uint32_t **out) {
+    assert(PyTuple_Check(tuple));
+
+    Py_ssize_t len = PyTuple_Size(tuple);
+    if ((size_t)len != n) {
+        PyErr_Format(PyExc_ValueError
+            , "expected tuple of length %zu, got %zd"
+            , n
+            , len
+            );
+        return -1;
+    }
+
+    for (size_t i = 0 ; i < n ; ++i) {
+        PyObject *item = PyTuple_GetItem(tuple, i);
+        if (!item || PyLong_AsUInt32(item, out[i]) < 0)
+            return -1;
+    }
+
+    return 0;
 }
 
 /**/
