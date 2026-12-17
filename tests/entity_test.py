@@ -105,6 +105,12 @@ def test_enabled(world):
         del e.enabled
 
 
+def test_disabled(world):
+    assert world.entity().enabled
+    assert world.entity(enabled=True).enabled
+    assert not world.entity(enabled=None).enabled
+    assert not world.entity(enabled=False).enabled
+
 def test_orphaned(world):
     e = world.entity()
 

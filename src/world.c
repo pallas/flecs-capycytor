@@ -135,6 +135,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         "parent",
         "alias",
         "symbol",
+        "enabled",
         NULL
     };
 
@@ -144,15 +145,17 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         PyObject *name;
         PyObject *alias;
         PyObject *symbol;
+        PyObject *enabled;
     } opts = { NULL };
 
     if (!PyArg_ParseTupleAndKeywords(
-        args, kwargs, "|O$OOOO:entity", keywords
+        args, kwargs, "|O$OOOOO:entity", keywords
         , &opts.name
         , &opts.id
         , &opts.parent
         , &opts.alias
         , &opts.symbol
+        , &opts.enabled
     )) return NULL;
 
     bool low_id = false;
@@ -299,6 +302,14 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         }
     }
 
+    bool enabled = true;
+    if (opts.enabled) {
+        int value = PyObject_IsTrue(opts.enabled);
+        if (value < 0)
+            return NULL;
+        enabled = value;
+    }
+
     if (entity) {
         ecs_make_alive(self->world, entity);
         if (!ecs_is_alive(self->world, entity))
@@ -318,6 +329,9 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
             , Entity_type
             , self
             );
+
+    if (!enabled)
+        ecs_enable(self->world, entity, false);
 
     if (parent)
         ecs_add_pair(self->world, entity, EcsChildOf, parent);
