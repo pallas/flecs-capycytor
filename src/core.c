@@ -25,7 +25,7 @@ static PyObject*
 fc__core_abort(PyObject *self, PyObject *arg) {
     PyObject *repr = PyObject_Repr(arg);
     const char *msg = fc_as_utf8(repr);
-    ecs_abort(ECS_INVALID_OPERATION, "%s", msg);
+    if (true) ecs_abort(ECS_INVALID_OPERATION, "%s", msg);
     Py_XDECREF(repr);
     Py_UNREACHABLE();
     return NULL;
