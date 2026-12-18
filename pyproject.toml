@@ -39,14 +39,26 @@ url = "https://raw.githubusercontent.com/SanderMertens/flecs/{version}/"
 "flecs.h" = "distr/flecs.h"
 "LICENSE" = "LICENSE"
 
+[tool.vendor.pythoncapi_compat]
+version = "main"
+url = "https://raw.githubusercontent.com/python/pythoncapi-compat/{version}/"
+
+[tool.vendor.pythoncapi_compat.files]
+"pythoncapi_compat.h" = "pythoncapi_compat.h"
+"LICENSE" = "COPYING"
+
 [[tool.setuptools.ext-modules]]
 name = "flecs_capycytor._core"
-include-dirs = [ "vendor/flecs/" ]
+include-dirs = [
+	"vendor/flecs/",
+	"vendor/pythoncapi_compat/",
+]
 depends = [
 	"pyproject.toml",
 	"vendor/flecs/flecs.h",
 	"vendor/flecs/flecs_config.h",
 	"vendor/flecs/x-flecs.h",
+	"vendor/pythoncapi_compat/pythoncapi_compat.h",
 ]
 sources = [
 	"src/common.c",
