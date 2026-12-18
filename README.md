@@ -44,7 +44,10 @@ This project...
 * vendors
   [Flecs](https://github.com/SanderMertens/flecs)
   [v4.2.0](https://github.com/SanderMertens/flecs/releases/tag/v4.2.0)
-  [[MIT](https://opensource.org/licenses/MIT)>]
+  [[MIT](https://opensource.org/licenses/MIT)]
+* vendors
+  [pythoncapi_compat](https://github.com/python/pythoncapi-compat)
+  [[0BSD](https://opensource.org/license/0BSD)]
 
 
 ## Status
@@ -70,7 +73,7 @@ buffer protocol.
 
 License:
 * `src/` [MIT](https://opensource.org/licenses/MIT)
-* `tests/` [0BSD](https://opensource.org/license/0bsd)
-* `scripts/` [0BSD](https://opensource.org/license/0bsd)
+* `tests/` [0BSD](https://opensource.org/license/0BSD)
+* `scripts/` [0BSD](https://opensource.org/license/0BSD)
 * `vendor/flecs/` [MIT](https://opensource.org/licenses/MIT)
-* `vendor/pythoncapi_compat/` [0BSD](https://opensource.org/license/0bsd)
+* `vendor/pythoncapi_compat/` [0BSD](https://opensource.org/license/0BSD)
