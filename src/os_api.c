@@ -161,34 +161,39 @@ fc_log(int32_t level, const char *file, int32_t line, const char *msg) {
     PyGILState_Release(gil);
 }
 
+#define FC_API(name) api.name ## _ = fc_ ## name
+
 bool
 register_OsApi(PyObject *module) {
     ecs_os_set_api_defaults();
     ecs_os_api_t api = ecs_os_get_api();
 
-    api.init_ = fc_init;
-    api.fini_ = fc_fini;
+    FC_API(init);
+    FC_API(init);
+    FC_API(fini);
 
-    api.malloc_ = fc_malloc;
-    api.realloc_ = fc_realloc;
-    api.calloc_ = fc_calloc;
-    api.free_ = fc_free;
+    FC_API(malloc);
+    FC_API(realloc);
+    FC_API(calloc);
+    FC_API(free);
 
-    api.strdup_ = fc_strdup;
+    FC_API(strdup);
 
-    api.thread_new_ = fc_thread_new;
-    api.thread_join_ = fc_thread_join;
-    api.thread_self_ = fc_thread_self;
+    FC_API(thread_new);
+    FC_API(thread_join);
+    FC_API(thread_self);
 
-    api.abort_ = fc_abort;
+    FC_API(abort);
     if (fc_init_log("flecs_capycytor"))
         return false;
-    api.log_ = fc_log;
+    FC_API(log);
 
     ecs_os_set_api(&api);
 
     return true;
 }
+
+#undef FC_API
 
 void
 deregister_OsApi(PyObject *module) {
