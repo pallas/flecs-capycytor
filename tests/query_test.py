@@ -94,9 +94,15 @@ def test_orphaned(world):
     q = world.query("_")
     assert q
 
+    i = iter(q)
+    assert i
+
     world.__exit__()
     with pytest.raises(ReferenceError):
         bool(q)
+
+    with pytest.raises(ReferenceError):
+        next(i)
 
 
 def test_abandonment(world):
