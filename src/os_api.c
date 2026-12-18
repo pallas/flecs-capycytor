@@ -75,14 +75,13 @@ fc_thread_new(ecs_os_thread_callback_t callback, void *param) {
 
     PyThread_acquire_lock(future->lock, WAIT_LOCK);
     static const unsigned long invalid_thread_id = (unsigned long)-1;
-    if (invalid_thread_id == PyThread_start_new_thread(fc_future_start, future)) {
-        PyThread_release_lock(future->lock);
-        PyThread_free_lock(future->lock);
-        PyMem_RawFree(future);
-        return 0;
-    }
+    if (invalid_thread_id != PyThread_start_new_thread(fc_future_start, future))
+        return (ecs_os_thread_t)future;
 
-    return (ecs_os_thread_t)future;
+    PyThread_release_lock(future->lock);
+    PyThread_free_lock(future->lock);
+    PyMem_RawFree(future);
+    return 0;
 }
 
 static void *
