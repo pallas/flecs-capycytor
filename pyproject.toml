@@ -60,9 +60,17 @@ include-dirs = [
 ]
 depends = [
 	"pyproject.toml",
+	"src/common.h",
+	"src/core.h",
+	"src/entity.h",
+	"src/iter.h",
+	"src/os_api.h",
+	"src/query.h",
+	"src/world.h",
 	"vendor/flecs/flecs.h",
 	"vendor/flecs/flecs_config.h",
 	"vendor/flecs/x-flecs.h",
+	"vendor/flecs/x-flecs.c",
 	"vendor/pythoncapi_compat/pythoncapi_compat.h",
 ]
 sources = [
