@@ -4,9 +4,9 @@
 
 #include <stdbool.h>
 
-#include "common.h"
 #include "entity.h"
 #include "iter.h"
+#include "log.h"
 #include "os_api.h"
 #include "query.h"
 #include "world.h"
@@ -56,6 +56,7 @@ PyInit__core(void) {
     && register_Version(module)
     && register_OsApi(module) // must be first
 
+    && register_Log(module)
     && register_World(module)
     && register_Entity(module)
     && register_Query(module)
