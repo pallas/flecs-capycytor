@@ -160,6 +160,176 @@ fc_log(int32_t level, const char *file, int32_t line, const char *msg) {
     PyGILState_Release(gil);
 }
 
+static ecs_os_mutex_t
+fc_mutex_new(void) {
+    return (ecs_os_mutex_t)PyThread_allocate_lock();
+}
+
+static void
+fc_mutex_free(ecs_os_mutex_t handle) {
+    PyThread_type_lock mutex = (PyThread_type_lock)handle;
+    PyThread_free_lock((PyThread_type_lock)mutex);
+}
+
+static void
+fc_mutex_lock(ecs_os_mutex_t handle) {
+    PyThread_type_lock mutex = (PyThread_type_lock)handle;
+    if (PyThread_acquire_lock(mutex, NOWAIT_LOCK))
+        return;
+
+    PyThreadState *state = PyThreadState_Swap(NULL);
+    PyThread_acquire_lock(mutex, WAIT_LOCK);
+    if (state)
+        PyEval_RestoreThread(state);
+}
+
+static void
+fc_mutex_unlock(ecs_os_mutex_t handle) {
+    PyThread_type_lock mutex = (PyThread_type_lock)handle;
+    PyThread_release_lock(mutex);
+}
+
+typedef struct fc_waiter {
+    ecs_os_mutex_t lock;
+    struct fc_waiter *next;
+} fc_waiter_t;
+
+typedef struct fc_cond {
+    ecs_os_mutex_t lock;
+    fc_waiter_t *free;
+    fc_waiter_t *head;
+    fc_waiter_t **tail;
+} fc_cond_t;
+
+static ecs_os_cond_t
+fc_cond_new(void) {
+    fc_cond_t *cond = fc_calloc(sizeof(fc_cond_t));
+    if (!cond)
+        return 0;
+
+    *cond = (fc_cond_t) {
+        .lock = fc_mutex_new(),
+        .free = NULL,
+        .head = NULL,
+        .tail = &cond->head,
+    };
+
+    if (cond->lock)
+        return (ecs_os_cond_t)cond;
+
+    fc_free(cond);
+    return 0;
+}
+
+static void
+fc_cond_free(ecs_os_cond_t handle) {
+    fc_cond_t *cond = (fc_cond_t *)handle;
+
+    if (cond->head)
+        fc_abort();
+
+    while(cond->free) {
+        fc_waiter_t *waiter = cond->free;
+        cond->free = waiter->next;
+        fc_mutex_free(waiter->lock);
+        fc_free(waiter);
+    }
+
+    fc_mutex_free(cond->lock);
+    fc_free(cond);
+}
+
+static void
+fc_cond_wait(ecs_os_cond_t handle, ecs_os_mutex_t mutex) {
+    fc_cond_t *cond = (fc_cond_t *)handle;
+
+    fc_mutex_lock(cond->lock);
+
+    fc_waiter_t *waiter = cond->free;
+    if (waiter) {
+        cond->free = waiter->next;
+        waiter->next = NULL;
+    } else {
+        waiter = fc_malloc(sizeof(*waiter));
+        if (!waiter) {
+            fc_mutex_unlock(cond->lock);
+            return;
+        }
+
+        *waiter = (fc_waiter_t) {
+            .next = NULL,
+            .lock = fc_mutex_new(),
+        };
+
+        if (!waiter->lock) {
+            fc_mutex_unlock(cond->lock);
+            fc_free(waiter);
+            return;
+        }
+    }
+
+    fc_mutex_lock(waiter->lock);
+
+    *cond->tail = waiter;
+    cond->tail = &waiter->next;
+
+    fc_mutex_unlock(mutex);
+    fc_mutex_unlock(cond->lock);
+
+    fc_mutex_lock(waiter->lock);
+    /* ... */
+    fc_mutex_unlock(waiter->lock);
+
+    fc_mutex_lock(cond->lock);
+    waiter->next = cond->free;
+    cond->free = waiter;
+    fc_mutex_unlock(cond->lock);
+
+    fc_mutex_lock(mutex);
+}
+
+static void
+fc_cond_signal(ecs_os_cond_t handle) {
+    fc_cond_t *cond = (fc_cond_t *)handle;
+
+    fc_mutex_lock(cond->lock);
+
+    fc_waiter_t *waiter = cond->head;
+    if (waiter) {
+        cond->head = waiter->next;
+        waiter->next = NULL;
+
+        if (!cond->head)
+            cond->tail = &cond->head;
+
+        fc_mutex_unlock(waiter->lock);
+    }
+
+    fc_mutex_unlock(cond->lock);
+}
+
+static void
+fc_cond_broadcast(ecs_os_cond_t handle) {
+    fc_cond_t *cond = (fc_cond_t *)handle;
+
+    fc_mutex_lock(cond->lock);
+
+    fc_waiter_t *waiter = cond->head;
+
+    cond->head = NULL;
+    cond->tail = &cond->head;
+
+    while (waiter) {
+        fc_waiter_t *next = waiter->next;
+        waiter->next = NULL;
+        fc_mutex_unlock(waiter->lock);
+        waiter = next;
+    }
+
+    fc_mutex_unlock(cond->lock);
+}
+
+
 #define FC_API(name) api.name ## _ = fc_ ## name
 
 bool
@@ -181,6 +351,17 @@ register_OsApi(PyObject *module) {
     FC_API(thread_new);
     FC_API(thread_join);
     FC_API(thread_self);
+
+    FC_API(mutex_new);
+    FC_API(mutex_free);
+    FC_API(mutex_lock);
+    FC_API(mutex_unlock);
+
+    FC_API(cond_new);
+    FC_API(cond_free);
+    FC_API(cond_signal);
+    FC_API(cond_broadcast);
+    FC_API(cond_wait);
 
     FC_API(abort);
     if (fc_init_log("flecs_capycytor"))
