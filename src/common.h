@@ -5,6 +5,13 @@
 #define FC_COMMON_H
 #include "types.h"
 
+#define PY_SSIZE_T_CLEAN
+#define Py_LIMITED_API 0x030F0000
+#include <Python.h>
+#include <pythoncapi_compat.h>
+
+#include <flecs.h>
+
 int fc_lookup_path_iter(ecs_world_t *world, ecs_entity_t entity, PyObject *iter, ecs_entity_t *result);
 const char * fc_as_utf8(PyObject *value);
 int fc_unpack_n_uint32s(PyObject *tuple, size_t n, uint32_t **out);

@@ -1,10 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 /* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
-#define PY_SSIZE_T_CLEAN
-#define Py_LIMITED_API 0x030F0000
-#include <Python.h>
+#include "common.h"
 
-#include <flecs.h>
 #include <string.h>
 
 #include "os_api.h"
