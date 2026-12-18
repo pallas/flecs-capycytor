@@ -114,17 +114,17 @@ fc_init_log(const char *module) {
 
     PyObject *logging = PyImport_ImportModule("logging");
     if (!logging)
-        return ~0;
+        return -1;
 
     PyObject *logging_logger = PyObject_CallMethod(logging, "getLogger", "s", module);
     Py_DECREF(logging);
     if (!logging_logger)
-        return ~0;
+        return -1;
 
     fc_logging_logger_log = PyObject_GetAttrString(logging_logger, "log");
     Py_DECREF(logging_logger);
     if (!fc_logging_logger_log)
-        return ~0;
+        return -1;
 
     return 0;
 }
