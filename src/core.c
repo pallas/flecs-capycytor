@@ -28,7 +28,7 @@ fc__core_abort(PyObject *self, PyObject *arg) {
         PyErr_Clear();
 
     if (true)
-        ecs_abort(ECS_INVALID_OPERATION, "%s", msg ?: "<unrepresentable object>");
+        ecs_abort(ECS_INVALID_OPERATION, "%s", msg ? msg : "<unrepresentable object>");
 
     Py_XDECREF(repr);
     Py_UNREACHABLE();

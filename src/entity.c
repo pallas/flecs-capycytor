@@ -253,7 +253,7 @@ Entity_S_name(Entity_t *self, PyObject *value, void *closure) {
                 , "Cannot set %R name to %U, owned by .%s in %R"
                 , self
                 , value
-                , path ?: name
+                , path ? path : name
                 , self->world
                 );
             ecs_os_free(path);
@@ -300,7 +300,7 @@ Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
                 , "Cannot set %R alias to %U, owned by .%s in %R"
                 , self
                 , value
-                , path ?: alias
+                , path ? path : alias
                 , self->world
                 );
             ecs_os_free(path);
@@ -339,7 +339,7 @@ Entity_name_collision(ecs_world_t *world, Entity_t *self, Entity_t *at) {
         , "Cannot reparent %R to %R, name collision with %s in %R"
         , self
         , at
-        , path ?: name
+        , path ? path : name
         , self->world
         );
     ecs_os_free(path);
@@ -435,7 +435,7 @@ Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
                 , "Cannot set %R symbol to %U, owned by .%s in %R"
                 , self
                 , value
-                , path ?: symbol
+                , path ? path : symbol
                 , self->world
                 );
             ecs_os_free(path);

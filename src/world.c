@@ -227,7 +227,9 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , self
                 );
 
-        entity = x_ecs_get_any(self->world, id) ?: id;
+        entity = x_ecs_get_any(self->world, id);
+        if (!entity)
+            entity = id;
     }
 
     ecs_entity_t parent = 0;
@@ -252,7 +254,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , "Cannot create %N %R, name collision with %s in %R"
                 , Entity_type
                 , opts.name
-                , path ?: name
+                , path ? path : name
                 , self
                 );
             ecs_os_free(path);
@@ -274,7 +276,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , "Cannot create %N %R, alias collision with %s in %R"
                 , Entity_type
                 , opts.alias
-                , path ?: alias
+                , path ? path : alias
                 , self
                 );
             ecs_os_free(path);
@@ -296,7 +298,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , "Cannot create %N %R, symbol collision with %s in %R"
                 , Entity_type
                 , opts.symbol
-                , path ?: symbol
+                , path ? path : symbol
                 , self
                 );
             ecs_os_free(path);
