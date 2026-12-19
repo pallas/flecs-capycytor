@@ -19,7 +19,6 @@ typedef struct Iter_t {
     int32_t row;
 } Iter_t;
 
-inline
 ecs_iter_t *
 to_Iter(World_t *world, Iter_t *self) {
     if (!self || !PyObject_TypeCheck((PyObject *)self, Iter_type)) {

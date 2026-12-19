@@ -27,7 +27,6 @@ World_has_Entity(World_t *world, Entity_t *entity) {
         ;;
 }
 
-inline
 ecs_entity_t
 to_Entity(World_t *world, Entity_t *self) {
     if (!self || !PyObject_TypeCheck((PyObject *)self, Entity_type)) {

@@ -18,9 +18,8 @@ typedef struct Query_t {
     ecs_query_t *query;
 } Query_t;
 
-inline
 ecs_query_t *
-(to_Query)(World_t *world, Query_t *self) {
+to_Query(World_t *world, Query_t *self) {
     if (!self || !PyObject_TypeCheck((PyObject *)self, Query_type)) {
         PyErr_Format(PyExc_TypeError
             , "Expected %N, got %R"
