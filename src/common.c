@@ -85,4 +85,39 @@ fc_unpack_n_uint32s(PyObject *tuple, size_t n, uint32_t *out[]) {
     return 0;
 }
 
+int
+fc_unpack_n_types(PyObject *tuple, PyTypeObject *type, size_t n, PyObject **out[]) {
+    assert(PyTuple_Check(tuple));
+
+    Py_ssize_t len = PyTuple_Size(tuple);
+    if ((size_t)len != n) {
+        PyErr_Format(PyExc_ValueError
+            , "expected tuple of length %zu, got %zd"
+            , n
+            , len
+            );
+        return -1;
+    }
+
+    for (size_t i = 0 ; i < n ; ++i) {
+        *out[i] = PyTuple_GetItem(tuple, i);
+        if (!*out[i])
+            return -1;
+
+        if (true
+            && !Py_IsNone(*out[i])
+            && !Py_Is(*out[i], Py_Ellipsis)
+            && !PyObject_TypeCheck(*out[i], type)
+        ) {
+            PyErr_Format(PyExc_TypeError, "Expected %N | ... | None, got %R"
+                , type
+                , *out[i]
+            );
+            return -1;
+        }
+    }
+
+    return 0;
+}
+
 /**/

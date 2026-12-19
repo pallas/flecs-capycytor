@@ -21,4 +21,12 @@ int fc_unpack_n_uint32s(PyObject *tuple, size_t n, uint32_t *out[]);
     (uint32_t *[]){ NULL, __VA_ARGS__ } + 1 \
 ))
 
+int fc_unpack_n_types(PyObject *tuple, PyTypeObject *type, size_t n, PyObject **out[]);
+#define fc_unpack_types(TUPLE, TYPE, ...) ((fc_unpack_n_types)( \
+    (TUPLE), \
+    (TYPE), \
+    (sizeof((PyObject **[]){ NULL, __VA_ARGS__ }) / sizeof(PyObject **)) - 1, \
+    (PyObject **[]){ NULL, __VA_ARGS__ } + 1 \
+))
+
 #endif//FC_COMMON_H
