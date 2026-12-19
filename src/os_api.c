@@ -37,7 +37,7 @@ fc_free(void *ptr) {
 static char *
 fc_strdup(const char *str) {
     size_t size = strlen(str) + 1;
-    char *copy = PyMem_RawMalloc(size);
+    char *copy = (char *)fc_malloc(size);
     return copy ? memcpy(copy, str, size) : NULL;
 }
 
