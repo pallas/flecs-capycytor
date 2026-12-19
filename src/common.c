@@ -63,7 +63,7 @@ fc_as_utf8(PyObject *value) {
 }
 
 int
-fc_unpack_n_uint32s(PyObject *tuple, size_t n, uint32_t **out) {
+fc_unpack_n_uint32s(PyObject *tuple, size_t n, uint32_t *out[]) {
     assert(PyTuple_Check(tuple));
 
     Py_ssize_t len = PyTuple_Size(tuple);
