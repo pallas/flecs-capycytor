@@ -41,65 +41,6 @@ fc_strdup(const char *str) {
     return copy ? memcpy(copy, str, size) : NULL;
 }
 
-typedef struct {
-    ecs_os_thread_callback_t callback;
-    void *param;
-    void *result;
-    PyThread_type_lock lock;
-} fc_future_t;
-
-static void
-fc_future_start(void *handle) {
-    fc_future_t *future = (fc_future_t*)handle;
-    future->result = future->callback(future->param);
-    PyThread_release_lock(future->lock);
-}
-
-static ecs_os_thread_t
-fc_thread_new(ecs_os_thread_callback_t callback, void *param) {
-    fc_future_t *future = (fc_future_t*)PyMem_RawMalloc(sizeof(fc_future_t));
-    if (!future)
-        return 0;
-
-    *future = (fc_future_t){
-    .callback = callback,
-    .param = param,
-    .result = NULL,
-    .lock = PyThread_allocate_lock(),
-    };
-
-    if (!future->lock) {
-        PyMem_RawFree(future);
-        return 0;
-    }
-
-    PyThread_acquire_lock(future->lock, WAIT_LOCK);
-    static const unsigned long invalid_thread_id = (unsigned long)-1;
-    if (invalid_thread_id != PyThread_start_new_thread(fc_future_start, future))
-        return (ecs_os_thread_t)future;
-
-    PyThread_release_lock(future->lock);
-    PyThread_free_lock(future->lock);
-    PyMem_RawFree(future);
-    return 0;
-}
-
-static void *
-fc_thread_join(ecs_os_thread_t handle) {
-    fc_future_t *future = (fc_future_t*)handle;
-    PyThread_acquire_lock(future->lock, WAIT_LOCK);
-    void *result = future->result;
-    PyThread_release_lock(future->lock);
-    PyThread_free_lock(future->lock);
-    PyMem_RawFree(future);
-    return result;
-}
-
-static ecs_os_thread_id_t
-fc_thread_self(void) {
-    return PyThread_get_thread_ident();
-}
-
 static void
 fc_abort() {
     Py_FatalError("flecs_capycytor abort");
@@ -329,6 +270,64 @@ fc_cond_broadcast(ecs_os_cond_t handle) {
     fc_mutex_unlock(cond->lock);
 }
 
+typedef struct {
+    ecs_os_thread_callback_t callback;
+    void *param;
+    void *result;
+    ecs_os_mutex_t lock;
+} fc_future_t;
+
+static void
+fc_future_start(void *handle) {
+    fc_future_t *future = (fc_future_t*)handle;
+    future->result = future->callback(future->param);
+    fc_mutex_unlock(future->lock);
+}
+
+static ecs_os_thread_t
+fc_thread_new(ecs_os_thread_callback_t callback, void *param) {
+    fc_future_t *future = (fc_future_t*)fc_malloc(sizeof(fc_future_t));
+    if (!future)
+        return 0;
+
+    *future = (fc_future_t){
+        .callback = callback,
+        .param = param,
+        .result = NULL,
+        .lock = fc_mutex_new(),
+    };
+
+    if (!future->lock) {
+        fc_free(future);
+        return 0;
+    }
+
+    fc_mutex_lock(future->lock);
+    static const unsigned long invalid_thread_id = (unsigned long)-1;
+    if (invalid_thread_id != PyThread_start_new_thread(fc_future_start, future))
+        return (ecs_os_thread_t)future;
+
+    fc_mutex_unlock(future->lock);
+    fc_mutex_free(future->lock);
+    fc_free(future);
+    return 0;
+}
+
+static void *
+fc_thread_join(ecs_os_thread_t handle) {
+    fc_future_t *future = (fc_future_t*)handle;
+    fc_mutex_lock(future->lock);
+    void *result = future->result;
+    fc_mutex_unlock(future->lock);
+    fc_mutex_free(future->lock);
+    fc_free(future);
+    return result;
+}
+
+static ecs_os_thread_id_t
+fc_thread_self(void) {
+    return PyThread_get_thread_ident();
+}
 
 #define FC_API(name) api.name ## _ = fc_ ## name
 
