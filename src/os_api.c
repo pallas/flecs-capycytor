@@ -331,6 +331,16 @@ fc_thread_self(void) {
     return PyThread_get_thread_ident();
 }
 
+static ecs_os_api_sleep_t fc_native_sleep = NULL;
+
+static void
+fc_sleep(int32_t sec, int32_t nanosec) {
+    PyThreadState *state = PyThreadState_Swap(NULL);
+    fc_native_sleep(sec, nanosec);
+    if (state)
+        PyEval_RestoreThread(state);
+}
+
 #define FC_API(name) api.name ## _ = fc_ ## name
 
 bool
@@ -362,6 +372,11 @@ register_OsApi(PyObject *module) {
     FC_API(cond_signal);
     FC_API(cond_broadcast);
     FC_API(cond_wait);
+
+    if (api.sleep_ && api.sleep_ != fc_sleep) {
+        fc_native_sleep = api.sleep_;
+        FC_API(sleep);
+    }
 
     FC_API(abort);
     if (fc_init_log("flecs_capycytor"))
