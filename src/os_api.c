@@ -368,6 +368,9 @@ register_OsApi(PyObject *module) {
         return false;
     FC_API(log);
 
+    api.task_new_ = fc_thread_new;
+    api.task_join_ = fc_thread_join;
+
     ecs_os_set_api(&api);
 
     return true;
