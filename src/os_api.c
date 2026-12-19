@@ -194,6 +194,7 @@ fc_cond_wait(ecs_os_cond_t handle, ecs_os_mutex_t mutex) {
         waiter = (fc_waiter_t *)fc_malloc(sizeof(*waiter));
         if (!waiter) {
             fc_mutex_unlock(cond->lock);
+            fc_abort();
             return;
         }
 
@@ -205,6 +206,7 @@ fc_cond_wait(ecs_os_cond_t handle, ecs_os_mutex_t mutex) {
         if (!waiter->lock) {
             fc_mutex_unlock(cond->lock);
             fc_free(waiter);
+            fc_abort();
             return;
         }
     }
