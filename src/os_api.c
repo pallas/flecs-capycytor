@@ -250,7 +250,7 @@ fc_cond_wait(ecs_os_cond_t handle, ecs_os_mutex_t mutex) {
         cond->free = waiter->next;
         waiter->next = NULL;
     } else {
-        waiter = fc_malloc(sizeof(*waiter));
+        waiter = (fc_waiter_t *)fc_malloc(sizeof(*waiter));
         if (!waiter) {
             fc_mutex_unlock(cond->lock);
             return;
