@@ -338,7 +338,6 @@ register_OsApi(PyObject *module) {
     ecs_os_api_t api = ecs_os_get_api();
 
     FC_API(init);
-    FC_API(init);
     FC_API(fini);
 
     FC_API(malloc);
