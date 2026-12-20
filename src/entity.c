@@ -445,6 +445,37 @@ Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
     return 0;
 }
 
+static PyObject *
+Entity_G_type(Entity_t *self, void *closure) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    const ecs_type_t *type = ecs_get_type(world, self->entity);
+    if (!type)
+        return PyTuple_New(0);
+
+    PyObject *object = PyFrozenSet_New(NULL);
+    if (!object)
+        return NULL;
+
+    for (int32_t i = 0; i < type->count; ++i) {
+        PyObject *item = ID_make(self->world, type->array[i]);
+        if (!item) {
+            Py_DECREF(object);
+            return NULL;
+        } else if (PySet_Add(object, item)) {
+            Py_DECREF(item);
+            Py_DECREF(object);
+            return NULL;
+        } else {
+            Py_DECREF(item);
+        }
+    }
+
+    return object;
+}
+
 static PyObject*
 Entity_richcompare(Entity_t *l, Entity_t *r, int op) {
     if ((false
@@ -603,6 +634,7 @@ static PyGetSetDef Entity_getset[] = {
     { "parent", (getter)Entity_G_parent, (setter)Entity_S_parent },
     { "path", (getter)Entity_G_path },
     { "symbol", (getter)Entity_G_symbol, (setter)Entity_S_symbol },
+    { "type", (getter)Entity_G_type },
     { "valid", (getter)Entity_G_valid },
     { "version", (getter)Entity_G_version },
     { NULL },

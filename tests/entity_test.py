@@ -278,4 +278,17 @@ def test_kitchen_sink(world):
     assert world["a", "b"] == b
 
 
+def test_entity_type(world, entities):
+    r, t, e = entities("r", "t", "e")
+    initial = e.type
+
+    e.add(t)
+    assert e.type == initial | { t }
+
+    e.add((r, t))
+    assert e.type == initial | { t, (r,t) }
+
+    e.sub(t)
+    assert e.type == initial | { (r,t) }
+
 #
