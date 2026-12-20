@@ -77,4 +77,36 @@ def test_invalid_tag(world, tag):
     with pytest.raises((ValueError, TypeError)):
         world.entity().add((world.entity(), tag))
 
+
+def test_world_each_tag(world, entities):
+    t, = entities("t")
+    a, a_b, a_c, d = entities("a", "a.b", "a.c", "d")
+
+    assert not set(world.each(t))
+
+    a.add(t)
+    a_b.add(t)
+    a_c.add(t)
+
+    assert set(world.each(t)) == { a, a_b, a_c }
+
+    a_b.sub(t)
+    assert set(world.each(t)) == { a, a_c }
+
+
+def test_world_each_pair(world, entities):
+    r, s, t = entities("r", "s", "t")
+    a, b = entities("a", "b")
+
+    a.add((r,t))
+    b.add((r,s))
+
+    assert set(world.each((r, t))) == { a }
+    assert set(world.each((..., t))) == { a }
+
+    assert set(world.each((r, s))) == { b }
+    assert set(world.each((..., s))) == { b }
+
+    assert set(world.each((r, ...))) == { a, b }
+
 #

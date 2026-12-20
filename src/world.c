@@ -549,12 +549,23 @@ World_iter(World_t *self) {
     return (PyObject *)Iter_make(self, (PyObject *)self, iter);
 }
 
+static PyObject *
+World_each(World_t *self, PyObject *value) {
+    ecs_id_t id = to_ID(self, value);
+    if (!id)
+        return NULL;
+
+    ecs_iter_t iter = ecs_each_id(self->world, id);
+    return (PyObject *)Iter_make(self, (PyObject *)self, iter);
+}
+
 static PyMethodDef World_methods[] = {
     { "test", (PyCFunction)World_test, METH_NOARGS },
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
     { "entity", (PyCFunction)(void (*)(void))World_entity, METH_VARARGS | METH_KEYWORDS },
     { "query", (PyCFunction)World_query, METH_O },
+    { "each", (PyCFunction)World_each, METH_O },
     { NULL },
 };
 
