@@ -117,11 +117,109 @@ bail:
     return NULL;
 }
 
+static PyObject *
+Iter_G_entity(Iter_t *self, void *closure) {
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        return NULL;
+
+    if (!self->owner || !self->row)
+        return PyErr_Format(PyExc_ValueError
+            , "No current result"
+            );
+
+    assert(self->iter.flags & EcsIterIsValid);
+    assert(0 < self->row && self->row <= self->iter.count);
+
+    return (PyObject *)Entity_make(self->world, self->iter.entities[self->row - 1]);
+}
+
+static PyObject *
+Iter_G_ids(Iter_t *self, void *closure) {
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        return NULL;
+
+    if (!self->owner || !self->row)
+        return PyErr_Format(PyExc_ValueError
+            , "No current result"
+            );
+
+    assert(self->iter.flags & EcsIterIsValid);
+    assert(0 < self->row && self->row <= self->iter.count);
+
+    int8_t count = self->iter.field_count;
+    PyObject *object = PyTuple_New(count);
+    if (!object)
+        return NULL;
+
+    for (int8_t i = 0; i < count; ++i) {
+        ecs_id_t id = ecs_field_id(&self->iter, i);
+        PyObject *item = ID_make(self->world, id);
+        if (!item || PyTuple_SetItem(object, i, item)) {
+            Py_DECREF(object);
+            return NULL;
+        }
+    }
+
+    return object;
+}
+
+static PyObject *
+Iter_G_sources(Iter_t *self, void *closure) {
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        return NULL;
+
+    if (!self->owner || !self->row)
+        return PyErr_Format(PyExc_ValueError
+            , "No current result"
+            );
+
+    assert(self->iter.flags & EcsIterIsValid);
+    assert(0 < self->row && self->row <= self->iter.count);
+
+    int8_t count = self->iter.field_count;
+    PyObject *object = PyTuple_New(count);
+    if (!object)
+        return NULL;
+
+    PyObject *entity = NULL;
+    for (int8_t i = 0; i < count; ++i) {
+        PyObject *item = NULL;
+        if (!ecs_field_is_set(&self->iter, i)) {
+            item = Py_NewRef(Py_None);
+        } else {
+            ecs_entity_t id = ecs_field_src(&self->iter, i);
+            if (id) {
+                item = (PyObject *)Entity_make(self->world, id);
+            } else if (entity) {
+                item = Py_NewRef(entity);
+            } else {
+                id = self->iter.entities[self->row - 1];
+                entity = (PyObject *)Entity_make(self->world, id);
+                item = Py_XNewRef(entity);
+            }
+        }
+        if (!item || PyTuple_SetItem(object, i, item)) {
+            Py_XDECREF(entity);
+            Py_DECREF(object);
+            return NULL;
+        }
+    }
+
+    Py_XDECREF(entity);
+    return object;
+}
+
 static PyMethodDef Iter_methods[] = {
     { NULL },
 };
 
 static PyGetSetDef Iter_getset[] = {
+    { "entity", (getter)Iter_G_entity },
+    { "ids", (getter)Iter_G_ids },
+    { "sources", (getter)Iter_G_sources },
     { NULL },
 };
 
