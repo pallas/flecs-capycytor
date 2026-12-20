@@ -90,6 +90,36 @@ to_ID(World_t *self, PyObject *value) {
     return 0;
 }
 
+PyObject *
+ID_make(World_t *self, ecs_id_t id) {
+    if (!ecs_id_is_pair(id)) {
+        if (id & ECS_ID_FLAGS_MASK)
+            return PyErr_Format(PyExc_NotImplementedError
+                , "Unsupported ID flags %llu"
+                , (unsigned long long)id
+                );
+
+        return (PyObject *)Entity_make(self, id);
+    }
+
+    assert(ecs_is_alive(self->world, ecs_pair_first(self->world, id)));
+    Entity_t *relation = Entity_make(self, ecs_pair_first(self->world, id));
+    if (!relation)
+        return NULL;
+
+    assert(ecs_is_alive(self->world, ecs_pair_second(self->world, id)));
+    Entity_t *target = Entity_make(self, ecs_pair_second(self->world, id));
+    if (!target) {
+        Py_DECREF(relation);
+        return NULL;
+    }
+
+    PyObject *object = PyTuple_Pack(2, (PyObject *)relation, (PyObject *)target);
+    Py_DECREF(relation);
+    Py_DECREF(target);
+    return object;
+}
+
 static PyObject*
 World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
     World_t *self = (World_t *)PyType_GenericAlloc(World_type, 0);

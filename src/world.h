@@ -11,5 +11,6 @@ bool register_World(PyObject *module);
 ecs_world_t *to_World(World_t *self, PyObject *other);
 
 ecs_id_t to_ID(World_t *self, PyObject *value);
+PyObject *ID_make(World_t *self, ecs_id_t id);
 
 #endif//FC_WORLD_H
