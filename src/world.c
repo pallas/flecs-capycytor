@@ -293,6 +293,14 @@ bail:
 
 PyObject *
 ID_make(World_t *self, ecs_id_t id) {
+    if (!self->active) {
+        PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            );
+        return 0;
+    }
+
     if (!ecs_id_is_pair(id)) {
         if (id & ECS_ID_FLAGS_MASK)
             return PyErr_Format(PyExc_NotImplementedError
@@ -303,13 +311,15 @@ ID_make(World_t *self, ecs_id_t id) {
         return (PyObject *)Entity_make(self, id);
     }
 
-    assert(ecs_is_alive(self->world, ecs_pair_first(self->world, id)));
-    Entity_t *relation = Entity_make(self, ecs_pair_first(self->world, id));
+    ecs_entity_t first, second;
+    if (!World_get_pair(self, id, &first, &second))
+        return NULL;
+
+    Entity_t *relation = Entity_make(self, first);
     if (!relation)
         return NULL;
 
-    assert(ecs_is_alive(self->world, ecs_pair_second(self->world, id)));
-    Entity_t *target = Entity_make(self, ecs_pair_second(self->world, id));
+    Entity_t *target = Entity_make(self, second);
     if (!target) {
         Py_DECREF(relation);
         return NULL;
