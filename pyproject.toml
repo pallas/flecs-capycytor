@@ -45,7 +45,7 @@ url = "https://raw.githubusercontent.com/SanderMertens/flecs/{version}/"
 "LICENSE" = "LICENSE"
 
 [tool.vendor.pythoncapi_compat]
-version = "main"
+version = "5662186"
 url = "https://raw.githubusercontent.com/python/pythoncapi-compat/{version}/"
 
 [tool.vendor.pythoncapi_compat.files]
