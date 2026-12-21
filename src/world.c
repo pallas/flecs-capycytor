@@ -487,7 +487,7 @@ World_query(World_t *self, PyObject *arg) {
     Py_RETURN_NONE;
 }
 
-static int
+int
 World_lookup_entity(World_t *self, PyObject *key, ecs_entity_t *result) {
     if (PyObject_TypeCheck(key, Entity_type)) {
         *result = 0;
