@@ -85,8 +85,56 @@ fc_unpack_n_uint32s(PyObject *tuple, size_t n, uint32_t *out[]) {
     return 0;
 }
 
+static bool
+fc_type_match(PyObject *item, size_t n_types, PyTypeObject *types[]) {
+    for (size_t i = 0 ; i < n_types ; ++i)
+        if (types[i] == &PyUnicode_Type
+            ? PyUnicode_Check(item)
+            : PyObject_TypeCheck(item, types[i])
+            ) return true;
+
+    return false;
+}
+
+static PyObject *
+fc_type_list_error(Py_ssize_t n_types, PyTypeObject *types[], PyObject *object) {
+    PyObject *names = PyList_New(n_types);
+    if (!names)
+        return NULL;
+
+    for (Py_ssize_t i = 0; i < n_types; i++) {
+        PyObject *name
+            = types[i] == Py_TYPE(Py_None) ? PyUnicode_FromString("None")
+            : types[i] == &PyEllipsis_Type ? PyUnicode_FromString("...")
+            : PyUnicode_FromFormat("%N", types[i])
+            ;
+        if (!name || PyList_SetItem(names, i, name))
+            goto bail;
+    }
+
+    PyObject *pipe = PyUnicode_FromString(" | ");
+    if (!pipe)
+        goto bail;
+
+    PyObject *expected = PyUnicode_Join(pipe, names);
+    if (!expected)
+        goto bail;
+
+    Py_CLEAR(names);
+    PyErr_Format(PyExc_TypeError
+        , "Expected %U, got %R"
+        , expected
+        , object
+        );
+    Py_DECREF(expected);
+
+bail:
+    Py_XDECREF(names);
+    return NULL;
+}
+
 int
-fc_unpack_n_types(PyObject *tuple, PyTypeObject *type, size_t n, PyObject **out[]) {
+fc_unpack_n_types(PyObject *tuple, size_t n_types, PyTypeObject *types[], size_t n, PyObject **out[]) {
     assert(PyTuple_Check(tuple));
 
     Py_ssize_t len = PyTuple_Size(tuple);
@@ -104,15 +152,8 @@ fc_unpack_n_types(PyObject *tuple, PyTypeObject *type, size_t n, PyObject **out[
         if (!*out[i])
             return -1;
 
-        if (true
-            && !Py_IsNone(*out[i])
-            && !Py_Is(*out[i], Py_Ellipsis)
-            && !PyObject_TypeCheck(*out[i], type)
-        ) {
-            PyErr_Format(PyExc_TypeError, "Expected %N | ... | None, got %R"
-                , type
-                , *out[i]
-            );
+        if (!fc_type_match(*out[i], n_types, types)) {
+            fc_type_list_error(n_types, types, *out[i]);
             return -1;
         }
     }
