@@ -530,7 +530,7 @@ World_subscript(World_t *self, PyObject *key) {
             : Py_NewRef(key);
             ;
 
-    case 0: PyErr_SetObject(PyExc_KeyError, key); /* fallthrough */
+    case 0: return fc_key_error(key);
     case -1: return NULL;
 
     default: Py_UNREACHABLE();

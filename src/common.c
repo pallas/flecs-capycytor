@@ -120,4 +120,10 @@ fc_unpack_n_types(PyObject *tuple, PyTypeObject *type, size_t n, PyObject **out[
     return 0;
 }
 
+PyObject *
+fc_key_error(PyObject *key) {
+    PyErr_SetObject(PyExc_KeyError, key);
+    return NULL;
+}
+
 /**/

@@ -29,4 +29,6 @@ int fc_unpack_n_types(PyObject *tuple, PyTypeObject *type, size_t n, PyObject **
     (PyObject **[]){ NULL, __VA_ARGS__ } + 1 \
 ))
 
+PyObject *fc_key_error(PyObject *key);
+
 #endif//FC_COMMON_H
