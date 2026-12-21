@@ -94,7 +94,11 @@ Iter_iternext(Iter_t *self) {
     if (!self->owner)
         return NULL;
 
-    while (self->row >= self->iter.count) {
+    while (false
+        || !(self->iter.flags & EcsIterIsValid)
+        || self->row >= self->iter.count
+        ) {
+
         if (!ecs_iter_next(&self->iter)) {
             Py_CLEAR(self->owner);
             return NULL;
