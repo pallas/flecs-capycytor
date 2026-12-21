@@ -19,6 +19,11 @@ typedef struct World_t {
     bool active;
 } World_t;
 
+bool
+World_is_active(World_t *self) {
+    return self->active;
+}
+
 ecs_world_t *
 to_World(World_t *self, PyObject *other) {
     if (!PyObject_TypeCheck((PyObject *)self, World_type)) {
@@ -47,6 +52,174 @@ to_World(World_t *self, PyObject *other) {
     }
 
     return self->world;
+}
+
+bool
+World_get_pair(World_t *self, ecs_id_t id, ecs_entity_t *first, ecs_entity_t *second) {
+    if (!self->active) {
+        PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            );
+        return false;
+    }
+
+    if (!ecs_id_is_pair(id)) {
+        PyErr_Format(PyExc_ValueError
+            , "Non-pair ID %llu"
+            , (unsigned long long)id
+            );
+        return false;
+    }
+
+    *first = ecs_pair_first(self->world, id);
+    *second = ecs_pair_second(self->world, id);
+
+    if (*first && *second)
+        return true;
+
+    PyErr_Format(PyExc_ReferenceError
+        , "ID %llu is not valid in %R"
+        , (unsigned long long)id
+        , (PyObject *)self
+        );
+    return false;
+}
+
+ecs_id_t
+World_valid_id(World_t *self, ecs_id_t id) {
+    if (!self->active) {
+        PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            );
+        return 0;
+    }
+
+    if ((id
+        && ecs_id_is_pair(id)
+        && ecs_pair_first(self->world, id)
+        && ecs_pair_second(self->world, id)
+        )) return id;
+    else if ((id
+        && !ecs_id_is_pair(id)
+        && ecs_is_valid(self->world, id)
+        )) return id;
+
+    PyErr_Format(PyExc_ValueError
+        , "ID %llu is not valid in %R"
+        , (unsigned long long)id
+        , (PyObject *)self
+        );
+    return 0;
+}
+
+ecs_id_t
+World_id_by_name(World_t *self, PyObject *value) {
+    if (!self->active) {
+        PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            );
+        return 0;
+    }
+
+    const char *name = fc_as_utf8(value);
+    if (!name)
+        return 0;
+
+    ecs_id_t id = x_ecs_id_from_str(self->world, name);
+    if (id)
+        return id;
+
+    PyErr_Format(PyExc_ValueError
+        , "%R is not valid in %R"
+        , value
+        , (PyObject *)self
+        );
+    return 0;
+}
+
+ecs_entity_t
+World_valid_entity(World_t *self, ecs_entity_t entity) {
+    if (!self->active) {
+        PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            );
+        return 0;
+    }
+
+    static const ecs_entity_t flags_mask = ~(ECS_ENTITY_MASK | ECS_GENERATION_MASK);
+    if (!entity || (entity & flags_mask)) {
+        PyErr_Format(PyExc_ValueError
+            , "ID %llu is not valid in %R"
+            , (unsigned long long)entity
+            , (PyObject *)self
+            );
+    }
+
+    if (ecs_is_valid(self->world, entity))
+        return entity;
+
+    PyErr_Format(PyExc_ReferenceError
+        , "ID %llu is not alive in %R"
+        , (unsigned long long)entity
+        , (PyObject *)self
+        );
+    return 0;
+}
+
+ecs_entity_t
+World_entity_by_name(World_t *self, PyObject *value) {
+    if (!self->active) {
+        PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            );
+        return 0;
+    }
+
+    const char *name = fc_as_utf8(value);
+    if (!name)
+        return 0;
+
+    ecs_id_t id = ecs_lookup(self->world, name);
+    if (id && ecs_is_alive(self->world, id))
+        return id;
+
+    PyErr_Format(PyExc_ReferenceError
+        , "%R is not alive in %R"
+        , value
+        , (PyObject *)self
+        );
+    return 0;
+}
+
+ecs_entity_t
+World_entity_by_index(World_t *self, PyObject *value) {
+    if (!self->active) {
+        PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            );
+        return 0;
+    }
+
+    uint32_t id;
+    if (PyLong_AsUInt32(value, &id))
+        return 0;
+
+    ecs_entity_t entity = ecs_get_alive(self->world, id);
+    if (entity)
+        return entity;
+
+    PyErr_Format(PyExc_ReferenceError
+        , "%R is not alive in %R"
+        , value
+        , (PyObject *)self
+        );
+    return 0;
 }
 
 ecs_id_t
