@@ -428,6 +428,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         "name",
         "id",
         "parent",
+        "components",
         "alias",
         "symbol",
         "enabled",
@@ -435,19 +436,21 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
     };
 
     struct opts {
+        PyObject *name;
         PyObject *id;
         PyObject *parent;
-        PyObject *name;
+        PyObject *components;
         PyObject *alias;
         PyObject *symbol;
         PyObject *enabled;
     } opts = { NULL };
 
     if (!PyArg_ParseTupleAndKeywords(
-        args, kwargs, "|O$OOOOO:entity", keywords
+        args, kwargs, "|O$OOOOOO:entity", keywords
         , &opts.name
         , &opts.id
         , &opts.parent
+        , &opts.components
         , &opts.alias
         , &opts.symbol
         , &opts.enabled
@@ -642,10 +645,46 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
     if (symbol)
         ecs_set_symbol(self->world, entity, symbol);
 
+    PyObject *iter = NULL;
+    if (opts.components) {
+        iter = PyObject_GetIter(opts.components);
+        if (!iter)
+            goto bail;
+
+        PyObject *item;
+        while ((item = PyIter_Next(iter))) {
+            ecs_id_t id = to_ID(self, item);
+            Py_DECREF(item);
+            if (!id)
+                goto bail;
+
+            if (!ecs_id_is_valid(self->world, id)) {
+                PyErr_Format(PyExc_ValueError
+                    , "ID %llu is not valid in %R"
+                    , (unsigned long long)id
+                    , (PyObject *)self
+                    );
+                goto bail;
+            }
+
+            if (!World_valid_entity(self, entity))
+                goto bail;
+
+            ecs_add_id(self->world, entity, id);
+        }
+
+        if (PyErr_Occurred() || !World_valid_entity(self, entity))
+            goto bail;
+
+        Py_CLEAR(iter);
+    }
+
     Entity_t *object = Entity_make(self, entity);
     if (object)
         return (PyObject *)object;
 
+bail:
+    Py_CLEAR(iter);
     ecs_delete(self->world, entity);
     return NULL;
 }
