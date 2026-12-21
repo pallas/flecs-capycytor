@@ -38,6 +38,7 @@ git commit pyproject.toml -m "release: ${NEW_VERSION}" -m \
 
 git tag -a "${NEW_VERSION}" -m "release: ${NEW_VERSION}"
 git log --reverse --oneline --no-decorate "${OLD_VERSION}..${NEW_VERSION}"
+git push --follow-tags
 
 trap - EXIT
 exit 0
