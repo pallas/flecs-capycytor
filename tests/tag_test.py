@@ -65,16 +65,16 @@ def test_wildcards(world):
 @pytest.mark.parametrize("tag", (
     None,
     ...,
-    "tag"
+    "tag",
 ))
 def test_invalid_tag(world, tag):
-    with pytest.raises((ValueError, TypeError)):
+    with pytest.raises(ValueError):
         world.entity().add(tag)
 
-    with pytest.raises((ValueError, TypeError)):
+    with pytest.raises(ValueError):
         world.entity().add((tag, world.entity()))
 
-    with pytest.raises((ValueError, TypeError)):
+    with pytest.raises(ValueError):
         world.entity().add((world.entity(), tag))
 
 
