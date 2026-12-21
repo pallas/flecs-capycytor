@@ -104,7 +104,9 @@ Iter_iternext(Iter_t *self) {
             return NULL;
         }
 
-        self->row = 0;
+        self->row = !self->iter.count;
+        if (!self->iter.count)
+            Py_RETURN_NONE;
     }
 
     Entity_t *entity = Entity_make(self->world, self->iter.entities[self->row++]);
@@ -133,9 +135,12 @@ Iter_G_entity(Iter_t *self, void *closure) {
             );
 
     assert(self->iter.flags & EcsIterIsValid);
-    assert(0 < self->row && self->row <= self->iter.count);
+    assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
-    return (PyObject *)Entity_make(self->world, self->iter.entities[self->row - 1]);
+    return self->iter.count
+        ? (PyObject *)Entity_make(self->world, self->iter.entities[self->row - 1])
+        : Py_NewRef(Py_None)
+        ;
 }
 
 static PyObject *
@@ -150,7 +155,7 @@ Iter_G_ids(Iter_t *self, void *closure) {
             );
 
     assert(self->iter.flags & EcsIterIsValid);
-    assert(0 < self->row && self->row <= self->iter.count);
+    assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
     int8_t count = self->iter.field_count;
     PyObject *object = PyTuple_New(count);
@@ -181,7 +186,7 @@ Iter_G_sources(Iter_t *self, void *closure) {
             );
 
     assert(self->iter.flags & EcsIterIsValid);
-    assert(0 < self->row && self->row <= self->iter.count);
+    assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
     int8_t count = self->iter.field_count;
     PyObject *object = PyTuple_New(count);
@@ -199,10 +204,12 @@ Iter_G_sources(Iter_t *self, void *closure) {
                 item = (PyObject *)Entity_make(self->world, id);
             } else if (entity) {
                 item = Py_NewRef(entity);
-            } else {
+            } else if (self->iter.count) {
                 id = self->iter.entities[self->row - 1];
                 entity = (PyObject *)Entity_make(self->world, id);
                 item = Py_XNewRef(entity);
+            } else {
+                item = Py_NewRef(Py_None);
             }
         }
         if (!item || PyTuple_SetItem(object, i, item)) {
@@ -228,7 +235,7 @@ Iter_subscript(Iter_t *self, PyObject *key) {
             );
 
     assert(self->iter.flags & EcsIterIsValid);
-    assert(0 < self->row && self->row <= self->iter.count);
+    assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
     if (!PyUnicode_Check(key))
         return PyErr_Format(PyExc_TypeError
@@ -250,7 +257,10 @@ Iter_subscript(Iter_t *self, PyObject *key) {
         return fc_key_error(key);
 
     if (!strcmp(name, "this"))
-        return (PyObject *)Entity_make(self->world, self->iter.entities[self->row - 1]);
+        return self->iter.count
+            ? (PyObject *)Entity_make(self->world, self->iter.entities[self->row - 1])
+            : Py_NewRef(Py_None)
+            ;
 
     if (!ecs_query_var_is_entity(query, var))
         return fc_key_error(key);

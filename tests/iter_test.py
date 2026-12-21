@@ -89,6 +89,142 @@ def test_iter_this_source(world, entities):
     assert a is b
 
 
+def test_iter_vars(world, entities):
+    r, s, t, a, b = entities("r", "s", "t", "a", "b")
+
+    a.add((r,s))
+    a.add((r,t))
+    b.add((r,s))
+
+    it = iter(world.query("(r, $x)"))
+
+    assert { (e, it["x"]) for e in it } == {
+        (a,s),
+        (a,t),
+        (b,s),
+    }
+
+
+def test_iter_this_var(world, entities):
+    t, a, b = entities("t", "a", "b")
+
+    a.add(t)
+    b.add(t)
+
+    it = iter(world.query("t"))
+
+    for e in it:
+        assert it["this"] == e
+
+
+def test_iter_optional_vars(world, entities):
+    r, s, t, a, b = entities("r", "s", "t", "a", "b")
+
+    a.add(r)
+    b.add(r)
+    b.add((s,t))
+
+    it = iter(world.query("r, ?(s, $x)"))
+
+    assert { (e, it["x"]) for e in it } == {
+        (a,None),
+        (b,t),
+    }
+
+
+def test_iter_bound_vars(world, entities):
+    r, s, t, e = entities("r", "s", "t", "e")
+
+    e.add((r,s))
+    e.add((r,t))
+
+    it = world.query("(r, $x)")(x=t)
+
+    assert next(it) == e
+    assert it["x"] == t
+
+    with pytest.raises(StopIteration):
+        next(it)
+
+
+def test_iter_var_errors(world, entities):
+    r, t, e = entities("r", "t", "e")
+    e.add((r,t))
+
+    it = iter(world.query("(r, $_x)"))
+
+    with pytest.raises(ValueError):
+        it["this"]
+
+    assert next(it) == e
+
+    with pytest.raises(KeyError):
+        it["missing"]
+
+    with pytest.raises(KeyError):
+        it["_x"]
+
+    with pytest.raises(TypeError):
+        it[0]
+
+    with pytest.raises(StopIteration):
+        next(it)
+
+    with pytest.raises(ValueError):
+        it["this"]
+
+
+def test_iter_anātman(world, entities):
+    r, s, t, a, b = entities("r", "s", "t", "a", "b")
+
+    a.add((r,s))
+    a.add((r,t))
+    b.add((r,s))
+
+    it = iter(world.query("r($x, $y)"))
+
+    seen = set()
+    for e in it:
+        assert e is None
+        assert it.entity is None
+        assert it.ids == ((r,it["y"]),)
+        assert it.sources == (it["x"],)
+        seen.add((it["x"], it["y"]))
+        with pytest.raises(KeyError):
+            it["this"]
+
+    assert seen == {
+        (a,s),
+        (a,t),
+        (b,s),
+    }
+
+
+def test_iter_factcheck(world, entities):
+    r, a, b = entities("r", "a", "b")
+
+    q = world.query("r(a)")
+    assert not q
+    assert not list(q)
+
+    a.add(r)
+    assert q
+    assert list(q) == [ None ]
+
+    it = iter(q)
+    assert next(it) is None
+    assert it.entity is None
+    assert it.ids == (r,)
+    assert it.sources == (a,)
+
+    with pytest.raises(StopIteration):
+        next(it)
+
+    a.sub(r)
+    assert not q
+    assert not list(q)
+
+
 @pytest.mark.parametrize("attr", ("ids", "entity", "sources"))
 def test_iter_getter_state(world, entities, attr):
     t, e = entities("t", "e")
