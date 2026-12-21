@@ -264,7 +264,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , "%N #%S already alive in %R"
                 , Entity_type
                 , opts.id
-                , self
+                , (PyObject *)self
                 );
 
         if (version > (ECS_GENERATION_MASK >> 32))
@@ -294,7 +294,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , "%N #%S already alive in %R"
                 , Entity_type
                 , opts.id
-                , self
+                , (PyObject *)self
                 );
 
         entity = x_ecs_get_any(self->world, id);
@@ -325,7 +325,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , Entity_type
                 , opts.name
                 , path ? path : name
-                , self
+                , (PyObject *)self
                 );
             ecs_os_free(path);
 
@@ -347,7 +347,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , Entity_type
                 , opts.alias
                 , path ? path : alias
-                , self
+                , (PyObject *)self
                 );
             ecs_os_free(path);
 
@@ -369,7 +369,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , Entity_type
                 , opts.symbol
                 , path ? path : symbol
-                , self
+                , (PyObject *)self
                 );
             ecs_os_free(path);
 
@@ -392,7 +392,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 , "Failed to initialize %N #%S in %R"
                 , Entity_type
                 , opts.id
-                , self
+                , (PyObject *)self
                 );
     } else {
         entity = low_id ? ecs_new_low_id(self->world) : ecs_new(self->world);
@@ -402,7 +402,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         return PyErr_Format(PyExc_RuntimeError
             , "Failed to initialize %N in %R"
             , Entity_type
-            , self
+            , (PyObject *)self
             );
 
     if (!enabled)
