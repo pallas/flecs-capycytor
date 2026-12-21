@@ -216,6 +216,52 @@ Iter_G_sources(Iter_t *self, void *closure) {
     return object;
 }
 
+static PyObject *
+Iter_subscript(Iter_t *self, PyObject *key) {
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        return NULL;
+
+    if (!self->owner || !self->row)
+        return PyErr_Format(PyExc_ValueError
+            , "No current result"
+            );
+
+    assert(self->iter.flags & EcsIterIsValid);
+    assert(0 < self->row && self->row <= self->iter.count);
+
+    if (!PyUnicode_Check(key))
+        return PyErr_Format(PyExc_TypeError
+            , "Expected str, got %R"
+            , key
+            );
+
+    const char *name = fc_as_utf8(key);
+    if (!name)
+        return NULL;
+
+    const ecs_query_t *query = self->iter.query;
+
+    if (!query || *name == '_')
+        return fc_key_error(key);
+
+    int32_t var = ecs_query_find_var(query, name);
+    if (var < 0)
+        return fc_key_error(key);
+
+    if (!strcmp(name, "this"))
+        return (PyObject *)Entity_make(self->world, self->iter.entities[self->row - 1]);
+
+    if (!ecs_query_var_is_entity(query, var))
+        return fc_key_error(key);
+
+    ecs_entity_t id = ecs_iter_get_var(&self->iter, var);
+    if (!id || id == EcsWildcard)
+        Py_RETURN_NONE;
+
+    return (PyObject *)Entity_make(self->world, id);
+}
+
 static PyMethodDef Iter_methods[] = {
     { NULL },
 };
@@ -233,6 +279,7 @@ static /* const */ PySlot Iter_slots[] = {
     PySlot_SIZE(Py_tp_basicsize, sizeof(Iter_t)),
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Iter_dealloc),
+    PySlot_FUNC(Py_mp_subscript, (void (*)(void))Iter_subscript),
     PySlot_FUNC(Py_tp_iter, PyObject_SelfIter),
     PySlot_FUNC(Py_tp_iternext, (void (*)(void))Iter_iternext),
     PySlot_STATIC_DATA(Py_tp_methods, Iter_methods),
