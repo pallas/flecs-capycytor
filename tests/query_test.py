@@ -131,6 +131,63 @@ def test_cross_world(world, other):
     assert b not in q
 
 
+def test_query_binding_cross_world(world, other, entities):
+    r, t, e = entities("r", "t", "e")
+    e.add((r,t))
+
+    q = world.query("(r, $x)")
+    with pytest.raises(KeyError):
+        q(x=other.entity())
+
+    assert set(q(x=t)) == { e }
+
+
+def test_query_binding_deleted(world, entities):
+    r, s, t, e = entities("r", "s", "t", "e")
+    e.add((r,s))
+
+    q = world.query("(r, $x)")
+    t.delete()
+
+    with pytest.raises(KeyError):
+        q(x=t)
+
+    assert set(q(x=s)) == { e }
+
+
+def test_query_binding_independence(world, entities):
+    r, s, t, a, b, c = entities("r", "s", "t", "a", "b", "c")
+
+    a.add((r,s))
+    b.add((r,t))
+    c.add((r,s))
+    c.add((r,t))
+
+    q = world.query("(r, $x)")
+
+    i = q(x=s)
+    j = q(x=t)
+
+    x_i = { next(i) }
+    x_j = { next(j) }
+
+    assert i["x"] == s
+    assert j["x"] == t
+
+    assert set(q()) == { a, b, c }
+
+    x_i.add(next(i))
+    x_j.add(next(j))
+
+    assert x_i == { a, c }
+    assert x_j == { b, c }
+
+    with pytest.raises(StopIteration):
+        next(j)
+
+    with pytest.raises(StopIteration):
+        next(i)
+
 @pytest.mark.parametrize("operand", (
     lambda _: None,
     lambda _: -1,

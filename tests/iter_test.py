@@ -202,6 +202,36 @@ def test_iter_anātman(world, entities):
     }
 
 
+def test_iter_anātman_binding(world, entities):
+    r, s, t, a, b = entities("r", "s", "t", "a", "b")
+
+    a.add((r,s))
+    a.add((r,t))
+    b.add((r,s))
+
+    q = world.query("r($x, $y)")
+
+    it = q(y=s)
+    assert { (it["x"], it["y"]) for _ in it } == {
+        (a,s),
+        (b,s),
+    }
+
+
+    it = q(x=a, y=t)
+    assert next(it) is None
+    assert it["x"] == a
+    assert it["y"] == t
+
+    with pytest.raises(StopIteration):
+        next(it)
+
+    assert not list(q(x=b, y=t))
+
+    with pytest.raises(KeyError):
+        q(this=a)
+
+
 def test_iter_factcheck(world, entities):
     r, a, b = entities("r", "a", "b")
 
