@@ -109,4 +109,98 @@ def test_world_each_pair(world, entities):
 
     assert set(world.each((r, ...))) == { a, b }
 
+
+def test_id_names_paths_and_aliases(world, entities):
+    relation, _, target = entities("MemberOf", "Teams", "Teams.Blue")
+    target.alias = "BlueTeam"
+    e = world.entity()
+
+    e.add("Teams.Blue")
+    assert e.has(target)
+    assert e.has("BlueTeam")
+    assert set(world.each("BlueTeam")) == { e }
+    e.sub("BlueTeam")
+    assert not e.has(target)
+
+    e.add("(MemberOf, Teams.Blue)")
+    assert e.has((relation, target))
+    assert e.has(("MemberOf", target.id))
+    assert e.has("(MemberOf, BlueTeam)")
+    assert set(world.each("(MemberOf, *)")) == { e }
+    e.sub((relation.id, "BlueTeam"))
+    assert not e.has((relation, target))
+
+
+def test_id_index_resolves_current_generation(world):
+    number = 10000
+
+    class Index:
+        def __index__(self):
+            return number
+
+    e = world.entity()
+    stale = world.entity(id=number)
+    stale.delete()
+    index = Index()
+
+    with pytest.raises(ReferenceError):
+        e.add(index)
+
+    tag = world.entity(id=number)
+    assert tag.version != stale.version
+    with pytest.raises(ReferenceError):
+        e.add(stale)
+
+    e.add(index)
+    assert e.has(tag)
+    assert e.has(number)
+    assert set(world.each(index)) == { e }
+
+
+@pytest.mark.parametrize("value, error", (
+    (0, ReferenceError),
+    (-1, ValueError),
+    (2**32, OverflowError),
+    (1.0, TypeError),
+    ("MissingTag", ValueError),
+    ("(", ValueError),
+    ("Tag\0Suffix", ValueError),
+    ("\ud800", UnicodeEncodeError),
+    ("Tag, Rel", ValueError),
+    ((), ValueError),
+    (("Tag",), ValueError),
+    (("Tag", "Rel", "Tag"), ValueError),
+    (("(Rel, Tag)", "Tag"), ValueError),
+    (("Rel", "(Rel, Tag)"), ValueError),
+    (("toggle | Tag", "Tag"), ValueError),
+    (("Rel", "toggle | Tag"), ValueError),
+    (("auto_override | Tag", "Tag"), ValueError),
+    (("Rel", "auto_override | Tag"), ValueError),
+))
+def test_invalid_id(world, entities, value, error):
+    entities("Tag", "Rel")
+    e = world.entity()
+
+    with pytest.raises(error):
+        e.add(value)
+
+    assert not e.type
+
+
+@pytest.mark.parametrize("pattern, equivalent", (
+    ("*", ...),
+    ("_", None),
+    ("(Rel, *)", ("Rel", ...)),
+    ("(Rel, _)", ("Rel", None)),
+))
+def test_id_string_patterns(world, entities, pattern, equivalent):
+    relation, target = entities("Rel", "Target")
+    e = world.entity()
+    e.add(relation)
+    e.add((relation, target))
+
+    assert e.has(pattern) == e.has(equivalent)
+    with pytest.raises(ValueError):
+        e.add(pattern)
+
 #

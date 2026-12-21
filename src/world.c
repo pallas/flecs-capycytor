@@ -222,42 +222,70 @@ World_entity_by_index(World_t *self, PyObject *value) {
     return 0;
 }
 
-ecs_id_t
-to_ID(World_t *self, PyObject *value) {
+static ecs_id_t
+World_id_basic(World_t *self, PyObject *value) {
     if (PyObject_TypeCheck(value, Entity_type)) {
         return to_Entity(self, (Entity_t *)value);
     } else if (Py_IsNone(value)) {
         return EcsAny;
-    } else if Py_Is(value, Py_Ellipsis) {
+    } else if (Py_Is(value, Py_Ellipsis)) {
         return EcsWildcard;
-    } else if (PyTuple_Check(value)) {
-        PyObject *relation;
-        PyObject *target;
-        if (fc_unpack_types(value, Entity_type, &relation, &target))
-            return 0;
-
-        ecs_entity_t r =
-            Py_IsNone(relation) ? EcsAny :
-            Py_Is(relation, Py_Ellipsis) ? EcsWildcard :
-            to_Entity(self, (Entity_t *)relation);
-        if (!r)
-            return 0;
-
-        ecs_entity_t t =
-            Py_IsNone(target) ? EcsAny :
-            Py_Is(target, Py_Ellipsis) ? EcsWildcard :
-            to_Entity(self, (Entity_t *)target);
-        if (!t)
-            return 0;
-
-        return ecs_pair(r, t);
+    } else if (PyUnicode_Check(value)) {
+        return World_id_by_name(self, value);
+    } else if (PyIndex_Check(value)) {
+        return World_entity_by_index(self, value);
     }
 
     PyErr_Format(PyExc_TypeError
-        , "Expected %N | ... | None | tuple[%N|...|None, %N|...|None], got %R"
+        , "Expected %N | str | int | ... | None, got %R"
         , Entity_type
-        , Entity_type
-        , Entity_type
+        , value
+        );
+    return 0;
+}
+
+ecs_id_t
+to_ID(World_t *self, PyObject *value) {
+    if (!self->active) {
+        PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            );
+        return 0;
+    }
+
+    if (!PyTuple_Check(value))
+        return World_id_basic(self, value);
+
+    Py_ssize_t len = PyTuple_Size(value);
+    if (len < 0)
+        return 0;
+
+    if (len != 2)
+        goto bail;
+
+    PyObject *relation = PyTuple_GetItem(value, 0);
+    if (!relation)
+        return 0;
+
+    ecs_id_t r = World_id_basic(self, relation);
+    if (!r)
+        return 0;
+
+    PyObject *target = PyTuple_GetItem(value, 1);
+    if (!target)
+        return 0;
+
+    ecs_id_t t = World_id_basic(self, target);
+    if (!t)
+        return 0;
+
+    if (ecs_is_valid(self->world, r) && ecs_is_valid(self->world, t))
+        return ecs_pair(r, t);
+
+bail:
+    PyErr_Format(PyExc_ValueError
+        , "Expected tuple[relation, target], got %R"
         , value
         );
     return 0;
