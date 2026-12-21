@@ -154,12 +154,102 @@ Query_G_plan(Query_t *self, void *closure) {
     return object;
 }
 
+static PyObject *
+Query_G_vars(Query_t *self, void *closure) {
+    ecs_world_t *world = Query_to_World(self);
+    if (!world)
+        return NULL;
+
+    PyObject *list = PyList_New(0);
+    if (!list)
+        return NULL;
+
+    for (int32_t i = 0; i < self->query->var_count; ++i) {
+        if (!ecs_query_var_is_entity(self->query, i))
+            continue;
+
+        const char *name = ecs_query_var_name(self->query, i);
+        if (!name || *name == '_')
+            continue;
+
+        PyObject *item = PyUnicode_FromString(name);
+        if (!item) {
+            Py_DECREF(list);
+            return NULL;
+        }
+
+        if (PyList_Append(list, item)) {
+            Py_DECREF(item);
+            Py_DECREF(list);
+            return NULL;
+        }
+
+        Py_DECREF(item);
+    }
+
+    PyObject *object = PyList_AsTuple(list);
+    Py_DECREF(list);
+    return object;
+}
+
+static PyObject *
+Query_call(Query_t *self, PyObject *args, PyObject *kwargs) {
+    ecs_world_t *world = Query_to_World(self);
+    if (!world)
+        return NULL;
+
+    if (PyTuple_Size(args))
+        return PyErr_Format(PyExc_TypeError
+            , "Expected only keyword arguments, got %R"
+            , args
+            );
+
+    ecs_iter_t iter = ecs_query_iter(world, self->query);
+
+    Py_ssize_t pos = 0;
+    PyObject *key, *value;
+    while (kwargs && PyDict_Next(kwargs, &pos, &key, &value)) {
+        const char *name = fc_as_utf8(key);
+        if (!name)
+            goto bail;
+
+        int32_t var = ecs_query_find_var(self->query, name);
+        if (var < 0 || *name == '_') {
+            PyErr_SetObject(PyExc_KeyError, key);
+            goto bail;
+        }
+
+        ecs_id_t val;
+        switch (World_lookup_entity(self->world, value, &val)) {
+        case 0: PyErr_SetObject(PyExc_KeyError, value); /* fallthrough */
+        case -1: goto bail;
+        default: Py_UNREACHABLE();
+        case 1: break;
+        }
+
+        if (!val)
+            val = to_Entity(self->world, (Entity_t *)value);
+
+        if (!val)
+            goto bail;
+
+        ecs_iter_set_var(&iter, var, val);
+    }
+
+    return (PyObject *)Iter_make(self->world, (PyObject *)self, iter);
+
+bail:
+    ecs_iter_fini(&iter);
+    return NULL;
+}
+
 static PyMethodDef Query_methods[] = {
     { NULL },
 };
 
 static PyGetSetDef Query_getset[] = {
     { "plan", (getter)Query_G_plan },
+    { "vars", (getter)Query_G_vars },
     { NULL },
 };
 
@@ -171,6 +261,7 @@ static /* const */ PySlot Query_slots[] = {
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Query_dealloc),
     PySlot_FUNC(Py_tp_str, (void (*)(void))Query_str),
     PySlot_FUNC(Py_tp_iter, (void (*)(void))Query_iter),
+    PySlot_FUNC(Py_tp_call, (void (*)(void))Query_call),
     PySlot_FUNC(Py_sq_length, (void (*)(void))Query_length),
     PySlot_FUNC(Py_sq_contains, (void (*)(void))Query_contains),
     PySlot_FUNC(Py_nb_bool, (void (*)(void))Query_bool),

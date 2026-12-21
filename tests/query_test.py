@@ -144,4 +144,63 @@ def test_bad_operand(world, operand):
     with pytest.raises(TypeError):
         x in q
 
+@pytest.mark.parametrize("query,vars", {
+    "(r, $x), (s, $y)": { "x", "y" },
+    "(r, $x), (s, $x)": { "x" },
+    "(r, $_x)": set(),
+    "($this, $_x)": { "this" },
+}.items())
+def test_query_vars(world, entities, query, vars):
+    r, s = entities("r", "s")
+
+    q = world.query(query)
+    assert isinstance(q.vars, tuple)
+    assert set(q.vars) == vars
+
+
+def test_query_bindings(world, entities):
+    r, s, t = entities("r", "s", "t")
+    a, b, c = entities("a", "b", "c")
+
+    a.add((r,s))
+    b.add((r,t))
+    c.add((r,s))
+    c.add((r,t))
+
+    q = world.query("(r, $x)")
+
+    assert set(q()) == { a, b, c }
+    assert set(q(x=s)) == { a, c }
+    assert set(q(x=t)) == { b, c }
+    assert set(q(this=a)) == { a }
+
+    assert set(q(x=s, this=a)) == { a }
+    assert not set(q(x=t, this=a))
+
+    assert set(q) == { a, b, c }
+
+
+def test_query_binding_lookup(world, entities):
+    r, t, e = entities("r", "a.t", "e")
+    e.add((r,t))
+
+    q = world.query("(r, $x)")
+
+    for value in (t, t.id, "a.t", ("a", "t")):
+        assert set(q(x=value)) == { e }
+
+
+def test_query_binding_errors(world, entities):
+    r, t = entities("r", "t")
+    q = world.query("(r, $x)")
+
+    with pytest.raises(TypeError):
+        q(t)
+
+    with pytest.raises(KeyError):
+        q(y=t)
+
+    with pytest.raises(KeyError):
+        q(x="q")
+
 #
