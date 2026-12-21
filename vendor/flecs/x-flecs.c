@@ -3,6 +3,8 @@
 #include "flecs.c"
 #include "x-flecs.h"
 
+#include <ctype.h>
+
 #ifndef flecs_entities_try_get_any
 #  define flecs_entities_try_get_any(world, entity) flecs_entity_index_try_get_any(ecs_eis(world), entity)
 #endif//flecs_entities_try_get_any
@@ -72,6 +74,30 @@ x_ecs_lookup_alias(
     return flecs_name_index_find(&world->aliases, name, 0, 0);
 error:
     return 0;
+}
+
+/* Parse exactly one ID expression. */
+ecs_id_t
+x_ecs_id_from_str(const ecs_world_t *world, const char *expr)
+{
+    ecs_id_t id = 0;
+    int prev_level = ecs_log_set_level(-3);
+    const char *end = flecs_id_parse(world, NULL, expr, &id);
+    ecs_log_set_level(prev_level);
+    if (!end)
+        return 0;
+
+    /* The term parser consumes a comma separator before returning. */
+    const char *tail = end;
+    while (tail > expr && isspace((unsigned char)tail[-1]))
+        tail--;
+    if (tail > expr && tail[-1] == ',')
+        return 0;
+
+    while (isspace((unsigned char)*end))
+        end++;
+
+    return *end ? 0 : id;
 }
 
 /**/

@@ -12,6 +12,7 @@ ecs_entity_t x_ecs_get_any(
 
 FLECS_API const char* x_ecs_get_alias(const ecs_world_t *world, ecs_entity_t e);
 FLECS_API ecs_entity_t x_ecs_lookup_alias(const ecs_world_t *world, const char *name);
+FLECS_API ecs_id_t x_ecs_id_from_str(const ecs_world_t *world, const char *expr);
 
 #ifndef ECS_GENERATION_SET
 #  undef ECS_GENERATION_INC
