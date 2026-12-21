@@ -38,7 +38,10 @@ to_Entity(World_t *world, Entity_t *self) {
         return 0;
     }
 
-    if (world && !Py_Is((PyObject *)world, (PyObject *)self->world)) {
+    if (!world)
+        return self->entity;
+
+    if (!Py_Is((PyObject *)world, (PyObject *)self->world)) {
         PyErr_Format(PyExc_ValueError
             , "%R is in %R, not %R"
             , (PyObject *)self
@@ -48,16 +51,7 @@ to_Entity(World_t *world, Entity_t *self) {
         return 0;
     }
 
-    if (world && !ecs_is_alive(to_World(world, NULL), self->entity)) {
-        PyErr_Format(PyExc_ReferenceError
-            , "%R is not alive in %R"
-            , (PyObject *)self
-            , (PyObject *)world
-            );
-        return 0;
-    }
-
-    return self->entity;
+    return World_valid_entity(world, self->entity);
 }
 
 inline
