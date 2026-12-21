@@ -106,7 +106,11 @@ Query_length(Query_t *self) {
     if (!world)
         return -1;
 
-    return ecs_query_count(self->query).entities;
+    ecs_query_count_t count = ecs_query_count(self->query);
+    return count.entities
+        ? count.entities
+        : count.results
+        ;
 }
 
 static int

@@ -181,7 +181,9 @@ def test_iter_anātman(world, entities):
     a.add((r,t))
     b.add((r,s))
 
-    it = iter(world.query("r($x, $y)"))
+    q = world.query("r($x, $y)")
+    it = iter(q)
+    assert len(q) == 3
 
     seen = set()
     for e in it:
@@ -205,10 +207,12 @@ def test_iter_factcheck(world, entities):
 
     q = world.query("r(a)")
     assert not q
+    assert len(q) == 0
     assert not list(q)
 
     a.add(r)
     assert q
+    assert len(q) == 1
     assert list(q) == [ None ]
 
     it = iter(q)
@@ -222,6 +226,7 @@ def test_iter_factcheck(world, entities):
 
     a.sub(r)
     assert not q
+    assert len(q) == 0
     assert not list(q)
 
 
