@@ -20,9 +20,9 @@ typedef struct Entity_t {
 bool
 World_has_Entity(World_t *world, Entity_t *entity) {
     return true
-        && world && PyObject_TypeCheck((PyObject *)world, World_type)
         && entity && PyObject_TypeCheck((PyObject *)entity, Entity_type)
         && Py_Is((PyObject *)world, (PyObject *)entity->world)
+        && World_is_active(world)
         && ecs_is_alive(to_World(world, NULL), entity->entity)
         ;;
 }
