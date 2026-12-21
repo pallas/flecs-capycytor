@@ -72,9 +72,7 @@ Query_dealloc(Query_t *self) {
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
 
-    if (!to_World(self->world, NULL))
-        PyErr_Clear();
-    else if (self->query)
+    if (World_is_active(self->world) && self->query)
         ecs_query_fini(self->query);
 
     Py_CLEAR(self->world);
