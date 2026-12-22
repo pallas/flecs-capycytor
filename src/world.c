@@ -276,7 +276,10 @@ to_ID(World_t *self, PyObject *value) {
     if (!relation)
         return 0;
 
-    ecs_id_t r = World_id_basic(self, relation);
+    ecs_id_t r = PyUnicode_Check(relation)
+        ? World_entity_by_name(self, relation)
+        : World_id_basic(self, relation)
+        ;
     if (!r)
         return 0;
 
