@@ -94,12 +94,8 @@ Iter_iternext(Iter_t *self) {
     if (!self->owner)
         return NULL;
 
-    while (false
-        || !(self->iter.flags & EcsIterIsValid)
-        || self->row >= self->iter.count
-        ) {
-
-        if (!ecs_iter_next(&self->iter)) {
+    if (!self->row || self->row >= self->iter.count) {
+        if (!self->iter.next || !ecs_iter_next(&self->iter)) {
             Py_CLEAR(self->owner);
             return NULL;
         }
@@ -134,7 +130,6 @@ Iter_G_entity(Iter_t *self, void *closure) {
             , "No current result"
             );
 
-    assert(self->iter.flags & EcsIterIsValid);
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
     return self->iter.count
@@ -154,8 +149,10 @@ Iter_G_ids(Iter_t *self, void *closure) {
             , "No current result"
             );
 
-    assert(self->iter.flags & EcsIterIsValid);
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
+
+    if (!(self->iter.flags & EcsIterIsValid))
+        return PyTuple_New(0);
 
     int8_t count = self->iter.field_count;
     PyObject *object = PyTuple_New(count);
@@ -185,8 +182,10 @@ Iter_G_sources(Iter_t *self, void *closure) {
             , "No current result"
             );
 
-    assert(self->iter.flags & EcsIterIsValid);
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
+
+    if (!(self->iter.flags & EcsIterIsValid))
+        return PyTuple_New(0);
 
     int8_t count = self->iter.field_count;
     PyObject *object = PyTuple_New(count);
@@ -234,7 +233,6 @@ Iter_subscript(Iter_t *self, PyObject *key) {
             , "No current result"
             );
 
-    assert(self->iter.flags & EcsIterIsValid);
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
     if (!PyUnicode_Check(key))
