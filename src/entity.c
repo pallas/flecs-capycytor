@@ -134,6 +134,19 @@ Entity_G_id(Entity_t *self, void *closure) {
 }
 
 static PyObject*
+Entity_G_layout(Entity_t *self, void *closure) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    const ecs_type_info_t *type = ecs_get_type_info(world, self->entity);
+    if (!type)
+        Py_RETURN_NONE;
+
+    return Py_BuildValue("(ii)", (int)type->size, (int)type->alignment);
+}
+
+static PyObject*
 Entity_G_version(Entity_t *self, void *closure) {
     return PyLong_FromUnsignedLongLong(ecs_get_version(self->entity));
 }
@@ -634,6 +647,7 @@ static PyGetSetDef Entity_getset[] = {
     { "enabled", (getter)Entity_G_enabled, (setter)Entity_S_enabled },
     { "exists", (getter)Entity_G_exists },
     { "id", (getter)Entity_G_id },
+    { "layout", (getter)Entity_G_layout },
     { "name", (getter)Entity_G_name, (setter)Entity_S_name },
     { "parent", (getter)Entity_G_parent, (setter)Entity_S_parent },
     { "path", (getter)Entity_G_path },

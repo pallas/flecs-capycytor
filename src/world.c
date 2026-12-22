@@ -433,6 +433,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         "alias",
         "symbol",
         "enabled",
+        "layout",
         NULL
     };
 
@@ -445,10 +446,11 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         PyObject *alias;
         PyObject *symbol;
         PyObject *enabled;
+        PyObject *layout;
     } opts = { NULL };
 
     if (!PyArg_ParseTupleAndKeywords(
-        args, kwargs, "|O$OOOOOOO:entity", keywords
+        args, kwargs, "|O$OOOOOOOO:entity", keywords
         , &opts.name
         , &opts.id
         , &opts.parent
@@ -457,6 +459,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         , &opts.alias
         , &opts.symbol
         , &opts.enabled
+        , &opts.layout
     )) return NULL;
 
     bool low_id = false;
@@ -623,6 +626,61 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         enabled = value;
     }
 
+    uint32_t size = 0;
+    uint32_t alignment = 0;
+    if (opts.layout) {
+        if (!PyTuple_Check(opts.layout))
+            return PyErr_Format(PyExc_TypeError
+                , "Expected tuple[int, int], got %R"
+                , opts.layout
+                );
+        else if (fc_unpack_uint32s(opts.layout, &size, &alignment))
+            return NULL;
+
+        if (!size && !alignment) { /* this is fine ☕🔥🏠 */ }
+        else if (size > INT32_MAX && alignment > INT32_MAX)
+            return PyErr_Format(PyExc_OverflowError
+                , "(size=%llu, alignment=%llu) exceeds ecs_size_t"
+                , (unsigned long long)size
+                , (unsigned long long)alignment
+                );
+        else if (size > INT32_MAX)
+            return PyErr_Format(PyExc_OverflowError
+                , "size=%llu exceeds ecs_size_t"
+                , (unsigned long long)size
+                );
+        else if (alignment > INT32_MAX)
+            return PyErr_Format(PyExc_OverflowError
+                , "alignment=%llu exceeds ecs_size_t"
+                , (unsigned long long)alignment
+                );
+        else if (!size)
+            return PyErr_Format(PyExc_ValueError
+                , "alignment given without size"
+                );
+        else if (!alignment)
+            return PyErr_Format(PyExc_ValueError
+                , "size given without alignment"
+                );
+        else if ((alignment & (alignment - 1)))
+            return PyErr_Format(PyExc_ValueError
+                , "Expected power-of-2 alignment, got %llu"
+                , (unsigned long long)alignment
+                );
+        else if (alignment > ALIGNOF_MAX_ALIGN_T)
+            return PyErr_Format(PyExc_ValueError
+                , "alignment=%llu exceeds maximum of %llu"
+                , (unsigned long long)alignment
+                , (unsigned long long)ALIGNOF_MAX_ALIGN_T
+                );
+        else if (size % alignment)
+            return PyErr_Format(PyExc_ValueError
+                , "size=%llu not a multiple of alignment=%llu"
+                , (unsigned long long)size
+                , (unsigned long long)alignment
+                );
+    }
+
     if (entity) {
         ecs_make_alive(self->world, entity);
         if (!ecs_is_alive(self->world, entity))
@@ -692,6 +750,24 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
             goto bail;
 
         Py_CLEAR(iter);
+    }
+
+    if (size && alignment) {
+        ecs_component_desc_t desc = {
+            .entity = entity,
+            .type = {
+                .size = (ecs_size_t)size,
+                .alignment = (ecs_size_t)alignment,
+            },
+        };
+        if (!ecs_component_init(self->world, &desc)) {
+            PyErr_Format(PyExc_RuntimeError
+                , "Failed to initialize %N in %R"
+                , Entity_type
+                , self
+                );
+            goto bail;
+        }
     }
 
     Entity_t *object = Entity_make(self, entity);
