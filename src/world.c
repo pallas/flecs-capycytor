@@ -185,7 +185,15 @@ World_entity_by_name(World_t *self, PyObject *value) {
         return 0;
 
     ecs_id_t id = ecs_lookup(self->world, name);
-    if (id && ecs_is_alive(self->world, id))
+    if (!id) {
+        PyErr_Format(PyExc_ValueError
+            , "Invalid ID %R"
+            , value
+            );
+        return 0;
+    }
+
+    if (ecs_is_alive(self->world, id))
         return id;
 
     PyErr_Format(PyExc_ReferenceError
