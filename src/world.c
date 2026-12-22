@@ -428,6 +428,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         "name",
         "id",
         "parent",
+        "childof",
         "components",
         "alias",
         "symbol",
@@ -439,6 +440,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         PyObject *name;
         PyObject *id;
         PyObject *parent;
+        PyObject *childof;
         PyObject *components;
         PyObject *alias;
         PyObject *symbol;
@@ -446,10 +448,11 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
     } opts = { NULL };
 
     if (!PyArg_ParseTupleAndKeywords(
-        args, kwargs, "|O$OOOOOO:entity", keywords
+        args, kwargs, "|O$OOOOOOO:entity", keywords
         , &opts.name
         , &opts.id
         , &opts.parent
+        , &opts.childof
         , &opts.components
         , &opts.alias
         , &opts.symbol
@@ -528,11 +531,21 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
     }
 
     ecs_entity_t parent = 0;
-    if (opts.parent && !Py_IsNone(opts.parent)) {
+    if (opts.parent && opts.childof) {
+        return PyErr_Format(PyExc_TypeError
+            , "mutually exclusive parent=%R & childof=%R both present"
+            , opts.parent
+            , opts.childof
+            );
+    } else if (opts.parent && !Py_IsNone(opts.parent)) {
         parent = to_Entity(self, (Entity_t *)opts.parent);
         if (!parent)
             return NULL;
-    } else if (!opts.parent) {
+    } else if (opts.childof && !Py_IsNone(opts.childof)) {
+        parent = to_Entity(self, (Entity_t *)opts.childof);
+        if (!parent)
+            return NULL;
+    } else if (!opts.parent && !opts.childof) {
         parent = ecs_get_scope(self->world);
     }
 
@@ -633,8 +646,10 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
     if (!enabled)
         ecs_enable(self->world, entity, false);
 
-    if (parent)
+    if (parent && !opts.parent)
         ecs_add_pair(self->world, entity, EcsChildOf, parent);
+    else if (parent && opts.parent)
+        ecs_set(self->world, entity, EcsParent, { .value = parent });
 
     if (name)
         ecs_set_name(self->world, entity, name);

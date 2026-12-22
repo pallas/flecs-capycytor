@@ -345,11 +345,17 @@ Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
     if (!world)
         return -1;
 
+    bool uses_parent = ecs_owns_id(world, self->entity, ecs_id(EcsParent));
+
     if (!value || Py_IsNone((PyObject *)value)) {
         if (Entity_name_collision(world, self, NULL))
             return -1;
 
-        ecs_remove_pair(world, self->entity, EcsChildOf, EcsWildcard);
+        if (uses_parent)
+            ecs_remove(world, self->entity, EcsParent);
+        else
+            ecs_remove_pair(world, self->entity, EcsChildOf, EcsWildcard);
+
         return 0;
     } else {
         ecs_entity_t parent = to_Entity(self->world, value);
@@ -370,7 +376,11 @@ Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
                 return -1;
             }
 
-        ecs_add_pair(world, self->entity, EcsChildOf, value->entity);
+        if (uses_parent)
+            ecs_set(world, self->entity, EcsParent, { .value = parent });
+        else
+            ecs_add_pair(world, self->entity, EcsChildOf, value->entity);
+
         return 0;
     }
 }
