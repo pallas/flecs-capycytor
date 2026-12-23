@@ -12,6 +12,11 @@ bool World_is_active(World_t *self);
 ecs_world_t *to_World(World_t *self, PyObject *other);
 int World_lookup_entity(World_t *self, PyObject *key, ecs_entity_t *result);
 
+void World_pin(World_t *self);
+void World_unpin(World_t *self);
+bool World_pinned(World_t *self);
+bool World_mutable(World_t *self);
+
 ecs_id_t to_ID(World_t *self, PyObject *value);
 PyObject *ID_make(World_t *self, ecs_id_t id);
 

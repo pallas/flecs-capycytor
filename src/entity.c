@@ -237,6 +237,9 @@ Entity_G_name(Entity_t *self, void *closure) {
 
 static int
 Entity_S_name(Entity_t *self, PyObject *value, void *closure) {
+    if (!World_mutable(self->world))
+        return -1;
+
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return -1;
@@ -285,6 +288,9 @@ Entity_G_alias(Entity_t *self, void *closure) {
 
 static int
 Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
+    if (!World_mutable(self->world))
+        return -1;
+
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return -1;
@@ -354,6 +360,9 @@ Entity_name_collision(ecs_world_t *world, Entity_t *self, Entity_t *at) {
 
 static int
 Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
+    if (!World_mutable(self->world))
+        return -1;
+
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return -1;
@@ -430,6 +439,9 @@ Entity_G_symbol(Entity_t *self, void *closure) {
 
 static int
 Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
+    if (!World_mutable(self->world))
+        return -1;
+
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return -1;
