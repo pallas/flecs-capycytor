@@ -4,6 +4,7 @@
 
 #include <stdbool.h>
 
+#include "buffer.h"
 #include "context.h"
 #include "entity.h"
 #include "iter.h"
@@ -58,6 +59,7 @@ PyInit__core(void) {
     && register_OsApi(module) // must be first
 
     && register_Log(module)
+    && register_Buffer(module)
     && register_Context(module)
     && register_World(module)
     && register_Entity(module)

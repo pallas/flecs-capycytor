@@ -60,6 +60,7 @@ include-dirs = [
 ]
 depends = [
 	"pyproject.toml",
+	"src/buffer.h",
 	"src/common.h",
 	"src/context.h",
 	"src/core.h",
@@ -76,6 +77,7 @@ depends = [
 	"vendor/pythoncapi_compat/pythoncapi_compat.h",
 ]
 sources = [
+	"src/buffer.c",
 	"src/common.c",
 	"src/context.c",
 	"src/core.c",
