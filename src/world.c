@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <inttypes.h>
 
+#include "context.h"
 #include "entity.h"
 #include "iter.h"
 #include "query.h"
@@ -16,6 +17,7 @@ PyTypeObject *World_type = NULL;
 typedef struct World_t {
     PyObject_HEAD
     ecs_world_t *world;
+    int32_t pins;
     bool active;
 } World_t;
 
@@ -51,7 +53,10 @@ to_World(World_t *self, PyObject *other) {
         return NULL;
     }
 
-    return self->world;
+    return self->pins
+        ? ecs_get_stage(self->world, 0)
+        : self->world
+        ;
 }
 
 bool
@@ -348,6 +353,7 @@ World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
     if (!self)
         return NULL;
 
+    self->pins = 0;
     self->active = false;
     self->world = ecs_mini();
     if (self->world) {
@@ -388,6 +394,9 @@ World_dealloc(World_t *self) {
 
 static PyObject*
 World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
+    if (!World_mutable(self))
+        return NULL;
+
     static char *const keywords[] = {
         "name",
         "id",
@@ -780,6 +789,7 @@ World_query(World_t *self, PyObject *arg) {
 
         ecs_query_t *query = ecs_query_init(self->world, &(ecs_query_desc_t){
                 .expr = expr,
+                .cache_kind = World_pinned(self) ? EcsQueryCacheNone : EcsQueryCacheDefault,
             });
         if (!query)
             return PyErr_Format(PyExc_ValueError
@@ -875,12 +885,65 @@ World_each(World_t *self, PyObject *value) {
     return (PyObject *)Iter_make(self, (PyObject *)self, iter);
 }
 
+void
+World_pin(World_t *self) {
+    if (1==ecs_os_ainc(&self->pins))
+        ecs_readonly_begin(self->world, true);
+}
+
+void
+World_unpin(World_t *self) {
+    assert(World_pinned(self));
+    if (!ecs_os_adec(&self->pins))
+        ecs_readonly_end(self->world);
+}
+
+bool
+World_pinned(World_t *self) {
+    return !!self->pins;
+}
+
+bool
+World_mutable(World_t *self) {
+    if (!self->pins)
+        return true;
+
+    PyErr_Format(PyExc_BufferError
+        , "%R is read-only with %llu pins"
+        , self
+        , (unsigned long long)self->pins
+        );
+
+    return false;
+}
+
+static PyObject *
+World_readonly_enter(World_t *self, PyObject *unused) {
+    World_pin(self);
+    Py_RETURN_NONE;
+}
+
+static PyObject *
+World_readonly_exit(World_t *self, PyObject *unused) {
+    World_unpin(self);
+    Py_RETURN_NONE;
+}
+
+static PyObject *
+World_readonly(World_t *self, PyObject *unused) {
+    return Context_make((PyObject *)self, NULL
+        , (PyCFunction)World_readonly_enter
+        , (PyCFunction)World_readonly_exit
+        );
+}
+
 static PyMethodDef World_methods[] = {
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
     { "entity", (PyCFunction)(void (*)(void))World_entity, METH_VARARGS | METH_KEYWORDS },
     { "query", (PyCFunction)World_query, METH_O },
     { "each", (PyCFunction)World_each, METH_O },
+    { "readonly", (PyCFunction)World_readonly, METH_NOARGS },
     { NULL },
 };
 
