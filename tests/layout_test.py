@@ -51,7 +51,7 @@ def test_get_set_struct(world, struct):
     format, *values = struct
     data = world.entity("Data", layout=(calcsize(format), 1))
 
-    a = world.entity("a", components=(data))
+    a = world.entity("a", components=[data])
     a.set(data, (packed:=pack(format, *values)))
 
     assert a.get(data) == packed
