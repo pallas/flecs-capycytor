@@ -632,12 +632,91 @@ Entity_has(Entity_t *self, PyObject *value) {
     return PyBool_FromLong(ecs_has_id(world, self->entity, id));
 }
 
+static PyObject *
+Entity_get(Entity_t *self, PyObject *component) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    ecs_id_t id = to_ID(self->world, component);
+    if (!id)
+        return NULL;
+
+    if (!ecs_id_is_valid(world, id))
+        return PyErr_Format(PyExc_ValueError
+            , "Invalid ID %R"
+            , component
+            );
+
+    const ecs_type_info_t *type_info = ecs_get_type_info(world, id);
+    if (!type_info)
+        return PyErr_Format(PyExc_TypeError
+            , "Component %R has no storage"
+            , component
+            );
+
+    const void *data = ecs_get_id(world, self->entity, id);
+    if (data)
+        return PyBytes_FromStringAndSize(data, type_info->size);
+
+    Py_RETURN_NONE;
+}
+
+static PyObject *
+Entity_set(Entity_t *self, PyObject *args) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    PyObject *component;
+    PyObject *data;
+    if (!PyArg_ParseTuple(args, "OO|:set", &component, &data))
+        return NULL;
+
+    ecs_id_t id = to_ID(self->world, component);
+    if (!id)
+        return NULL;
+
+    if (!ecs_id_is_valid(world, id))
+        return PyErr_Format(PyExc_ValueError
+            , "Invalid ID %R"
+            , component
+            );
+
+    const ecs_type_info_t *type_info = ecs_get_type_info(world, id);
+    if (!type_info)
+        return PyErr_Format(PyExc_TypeError
+            , "Component %R has no storage"
+            , component
+            );
+
+    Py_buffer view;
+    if (PyObject_GetBuffer(data, &view, PyBUF_SIMPLE) < 0)
+        return NULL;
+
+    if (view.len != type_info->size) {
+        PyErr_Format(PyExc_ValueError
+            , "Expected %llu bytes, got %llu"
+            , (unsigned long long)type_info->size
+            , (unsigned long long)view.len
+            );
+        PyBuffer_Release(&view);
+        return NULL;
+    }
+
+    ecs_set_id(world, self->entity, id, view.len, view.buf);
+    PyBuffer_Release(&view);
+    Py_RETURN_NONE;
+}
+
 static PyMethodDef Entity_methods[] = {
     { "clear", (PyCFunction)Entity_clear, METH_NOARGS },
     { "delete", (PyCFunction)Entity_delete, METH_NOARGS },
     { "add", (PyCFunction)Entity_add, METH_O },
     { "sub", (PyCFunction)Entity_sub, METH_O },
     { "has", (PyCFunction)Entity_has, METH_O },
+    { "get", (PyCFunction)Entity_get, METH_O },
+    { "set", (PyCFunction)Entity_set, METH_VARARGS },
     { NULL },
 };
 

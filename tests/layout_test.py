@@ -2,6 +2,9 @@
 # Author: Derrick Lyndon Pallas <derrick@pallas.us>
 
 import pytest
+from struct import pack, unpack, calcsize
+from ctypes import sizeof, alignment, Structure
+from ctypes import c_float, c_double, c_uint8, c_int32, c_uint64
 
 @pytest.mark.parametrize("layout", (
     (8, 4),
@@ -15,6 +18,7 @@ def test_component_layout(world, layout):
     entity = world.entity(components=[component])
     assert entity.has(component)
 
+
 @pytest.mark.parametrize("layout", (
     (8, 0),
     (0, 4),
@@ -26,5 +30,97 @@ def test_invalid_component_layout(world, layout):
         world.entity("Invalid", layout=layout)
 
     assert "Invalid" not in world
+
+
+@pytest.mark.parametrize("struct", (
+    ("fff", 1, 2, 3),
+    ("ddd", 1.25, -2.5, 3.75),
+    ("b", -128),
+    ("B", 255),
+    ("hH", -32768, 65535),
+    ("iI", -2147483648, 4294967295),
+    ("qQ", -(2**63), 2**64 - 1),
+    ("?i", True, -42),
+    ("bdb0d", 1, 2.5, 3),
+    ("<bdb", 1, 2.5, 3),
+    (">If", 0xDEADBEEF, 1.5),
+    ("8s", b"abc\0def\0"),
+    ("256s", bytes(range(256))),
+))
+def test_get_set_struct(world, struct):
+    format, *values = struct
+    data = world.entity("Data", layout=(calcsize(format), 1))
+
+    a = world.entity("a", components=(data))
+    a.set(data, (packed:=pack(format, *values)))
+
+    assert a.get(data) == packed
+    assert unpack(format, a.get(data)) == tuple(values)
+
+
+@pytest.mark.parametrize("fields, values", (
+    ((c_float, c_float, c_float), (1, 2, 3)),
+    ((c_double, c_double), (1.25, -2.5)),
+    ((c_uint8, c_double, c_uint8), (255, 2.5, 42)),
+    ((c_int32, c_uint64), (-42, 2**64 - 1)),
+))
+def test_get_set_ctypes(world, fields, values):
+    class Data(Structure):
+        _fields_ = tuple(
+            (f"f{i}", field)
+            for i, field in enumerate(fields)
+        )
+
+    data = world.entity("Data", layout=(sizeof(Data), alignment(Data)))
+
+    a = world.entity("a")
+    assert not a.has(data)
+
+    before = Data(*values)
+    a.set(data, before)
+    assert a.has(data)
+    assert a.get(data) == bytes(before)
+
+    after = Data.from_buffer_copy(a.get(data))
+    assert tuple(
+        getattr(after, name)
+        for name, _ in Data._fields_
+    ) == values
+
+
+def test_inherited_data(world, entities):
+    isa = world["flecs.core.IsA"]
+    inherit = world["flecs.core.Inherit"]
+    on_instantiate = world["flecs.core.OnInstantiate"]
+
+    data = world.entity("Data", layout=(4, 4))
+    data.add((on_instantiate, inherit))
+
+    parent, child = entities("parent", "child")
+
+    parent.set(data, b"abcd")
+
+    child.add((isa, parent))
+
+    assert child.has(data)
+    assert data not in child.type
+    assert child.get(data) == b"abcd"
+
+    parent.set(data, b"1234")
+    assert child.get(data) == b"1234"
+
+    child.set(data, b"ijkl")
+    assert data in child.type
+    assert child.get(data) == b"ijkl"
+    assert parent.get(data) == b"1234"
+
+    child.sub(data)
+    assert data not in child.type
+    assert child.has(data)
+    assert child.get(data) == b"1234"
+
+    parent.sub(data)
+    assert not child.has(data)
+    assert child.get(data) is None
 
 #
