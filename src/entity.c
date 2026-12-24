@@ -665,12 +665,8 @@ Entity_get(Entity_t *self, PyObject *component) {
 static PyObject *
 Entity_set(Entity_t *self, PyObject *args) {
     PyObject *component;
-    PyObject *data;
-    if (!PyArg_ParseTuple(args, "OO|:set", &component, &data))
-        return NULL;
-
     Py_buffer view;
-    if (PyObject_GetBuffer(data, &view, PyBUF_SIMPLE) < 0)
+    if (!PyArg_ParseTuple(args, "Oy*|:set", &component, &view))
         return NULL;
 
     ecs_world_t *world = Entity_inhabits_World(self);
