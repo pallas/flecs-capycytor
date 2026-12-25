@@ -386,42 +386,6 @@ World_dealloc(World_t *self) {
     Py_CLEAR(type);
 }
 
-static void
-test_system(ecs_iter_t *iter) {
-    printf("thread=%lu stage=%d count=%d\n",
-        PyThread_get_thread_ident(),
-        ecs_stage_get_id(iter->world),
-        iter->count
-        );
-}
-
-static PyObject*
-World_test(World_t *self, PyObject *unused) {
-    ECS_IMPORT(self->world, FlecsPipeline);
-    ECS_TAG(self->world, Test);
-
-    ecs_entity_t system = ecs_entity(self->world, {
-        .name = "TestSystem",
-    });
-    ecs_add_pair(self->world, system, EcsDependsOn, EcsOnUpdate);
-
-    ecs_system_init(self->world, &(ecs_system_desc_t){
-        .entity = system,
-        .query.terms = {
-            { .id = Test, }
-        },
-        .callback = test_system,
-        .multi_threaded = true,
-    });
-
-    ecs_bulk_new_w_id(self->world, Test, 10000);
-    ecs_set_threads(self->world, 10);
-    ecs_progress(self->world, 0);
-    ecs_set_threads(self->world, 1);
-
-    Py_RETURN_NONE;
-}
-
 static PyObject*
 World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
     static char *const keywords[] = {
@@ -912,7 +876,6 @@ World_each(World_t *self, PyObject *value) {
 }
 
 static PyMethodDef World_methods[] = {
-    { "test", (PyCFunction)World_test, METH_NOARGS },
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
     { "entity", (PyCFunction)(void (*)(void))World_entity, METH_VARARGS | METH_KEYWORDS },
