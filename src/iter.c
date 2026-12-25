@@ -4,6 +4,7 @@
 
 #include <assert.h>
 
+#include "buffer.h"
 #include "entity.h"
 #include "iter.h"
 #include "world.h"
@@ -17,6 +18,7 @@ typedef struct Iter_t {
     PyObject *owner;
     ecs_iter_t iter;
     int32_t row;
+    int32_t batch;
 } Iter_t;
 
 ecs_iter_t *
@@ -65,8 +67,22 @@ Iter_make(World_t *world, PyObject *owner, ecs_iter_t iter) {
     self->owner = iter.next ? Py_NewRef(owner) : NULL;
     self->iter = iter;
     self->row = 0;
+    self->batch = 0;
 
+    World_pin(self->world);
     return self;
+}
+
+inline
+static void
+Iter_reset(Iter_t *self) {
+    if (self->owner)
+        ecs_iter_fini(&self->iter);
+    Py_CLEAR(self->owner);
+
+    if (self->world)
+        World_unpin(self->world);
+    Py_CLEAR(self->world);
 }
 
 static void
@@ -75,11 +91,8 @@ Iter_dealloc(Iter_t *self) {
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
 
-    if (self->owner)
-        ecs_iter_fini(&self->iter);
+    Iter_reset(self);
 
-    Py_CLEAR(self->owner);
-    Py_CLEAR(self->world);
     release((PyObject *)self);
     Py_CLEAR(type);
 }
@@ -87,19 +100,21 @@ Iter_dealloc(Iter_t *self) {
 
 static PyObject *
 Iter_iternext(Iter_t *self) {
+    if (!self->owner || !self->world)
+        return NULL;
+
     ecs_world_t *world = Iter_to_World(self);
     if (!world)
         goto bail;
 
-    if (!self->owner)
-        return NULL;
-
     if (!self->row || self->row >= self->iter.count) {
         if (!self->iter.next || !ecs_iter_next(&self->iter)) {
             Py_CLEAR(self->owner);
+            Iter_reset(self);
             return NULL;
         }
 
+        ++self->batch;
         self->row = !self->iter.count;
         if (!self->iter.count)
             Py_RETURN_NONE;
@@ -112,23 +127,20 @@ Iter_iternext(Iter_t *self) {
     return (PyObject *)entity;
 
 bail:
-    if (self->owner)
-        ecs_iter_fini(&self->iter);
-
-    Py_CLEAR(self->owner);
+    Iter_reset(self);
     return NULL;
 }
 
 static PyObject *
 Iter_G_entity(Iter_t *self, void *closure) {
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        return NULL;
-
-    if (!self->owner || !self->row)
+    if (!self->owner || !self->world || !self->row)
         return PyErr_Format(PyExc_ValueError
             , "No current result"
             );
+
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        return NULL;
 
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
@@ -140,14 +152,14 @@ Iter_G_entity(Iter_t *self, void *closure) {
 
 static PyObject *
 Iter_G_ids(Iter_t *self, void *closure) {
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        return NULL;
-
-    if (!self->owner || !self->row)
+    if (!self->owner || !self->world || !self->row)
         return PyErr_Format(PyExc_ValueError
             , "No current result"
             );
+
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        return NULL;
 
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
@@ -173,14 +185,14 @@ Iter_G_ids(Iter_t *self, void *closure) {
 
 static PyObject *
 Iter_G_sources(Iter_t *self, void *closure) {
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        return NULL;
-
-    if (!self->owner || !self->row)
+    if (!self->owner || !self->world || !self->row)
         return PyErr_Format(PyExc_ValueError
             , "No current result"
             );
+
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        return NULL;
 
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
@@ -224,14 +236,14 @@ Iter_G_sources(Iter_t *self, void *closure) {
 
 static PyObject *
 Iter_subscript(Iter_t *self, PyObject *key) {
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        return NULL;
-
-    if (!self->owner || !self->row)
+    if (!self->owner || !self->world || !self->row)
         return PyErr_Format(PyExc_ValueError
             , "No current result"
             );
+
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        return NULL;
 
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
@@ -270,7 +282,108 @@ Iter_subscript(Iter_t *self, PyObject *key) {
     return (PyObject *)Entity_make(self->world, id);
 }
 
+static PyObject *
+Iter_field(World_t *world, Iter_t *self, int8_t index) {
+    if (!ecs_field_is_set(&self->iter, index))
+        Py_RETURN_NONE;
+
+    size_t size = ecs_field_size(&self->iter, index);
+    if (!size)
+        Py_RETURN_NONE;
+
+    ecs_id_t id = ecs_field_id(&self->iter, index);
+    const char *format = World_format_string(world, id);
+
+    Py_ssize_t count = self->iter.count;
+
+    bool shared = !ecs_field_is_self(&self->iter, index);
+    bool sparse = self->iter.row_fields & (1ull << index);
+    bool readonly = ecs_field_is_readonly(&self->iter, index);
+
+    if (shared) {
+        if (!count)
+            count = 1;
+        void *data = sparse
+            ? ecs_field_at_w_size(&self->iter, size, index, 0)
+            : ecs_field_w_size(&self->iter, size, index);
+            ;
+        return Buffer_make_shared(world, data, size, count, readonly, format);
+    } else if (!sparse) {
+        void *data = sparse
+            ? ecs_field_at_w_size(&self->iter, size, index, 0)
+            : ecs_field_w_size(&self->iter, size, index);
+            ;
+        return Buffer_make_dense(world, data, size, count, readonly, format);
+    }
+
+    void **rows = NULL;
+    PyObject *view = Buffer_make_sparse(world, &rows, size, count, readonly, format);
+    if (!view)
+        return NULL;
+
+    for (Py_ssize_t i = 0; i < count; ++i)
+        rows[i] = ecs_field_at_w_size(&self->iter, size, index, i);
+
+    return view;
+}
+
+static PyObject *
+Iter_batch(Iter_t *self, PyObject *callee) {
+    if (!self->owner || !self->world)
+        return PyErr_Format(PyExc_ValueError
+            , "No current result"
+            );
+
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        goto bail;
+
+    if (!PyCallable_Check(callee))
+        return PyErr_Format(PyExc_TypeError
+            , "Expected callable, got %R"
+            , callee
+            );
+
+    if (self->batch)
+        return PyErr_Format(PyExc_RuntimeError
+            , "Iterator %R partially consumed"
+            , self
+            );
+
+    PyObject *argv[FLECS_TERM_COUNT_MAX];
+    while (self->iter.next && ecs_iter_next(&self->iter)) {
+        ++self->batch;
+
+        for (int i = 0 ; i < self->iter.field_count ; ++i) {
+            argv[i] = Iter_field(self->world, self, i);
+            if (!argv[i]) {
+                while (i)
+                    Py_DECREF(argv[--i]);
+                goto bail;
+            }
+        }
+
+        PyObject *result = PyObject_Vectorcall(callee, argv, self->iter.field_count, NULL);
+
+        for (int i = 0 ; i < self->iter.field_count ; ++i)
+            Py_DECREF(argv[i]);
+
+        if (!result)
+            goto bail;
+
+        Py_DECREF(result);
+    }
+
+    Py_CLEAR(self->owner);
+    Iter_reset(self);
+    Py_RETURN_NONE;
+bail:
+    Iter_reset(self);
+    return NULL;
+}
+
 static PyMethodDef Iter_methods[] = {
+    { "batch", (PyCFunction)Iter_batch, METH_O },
     { NULL },
 };
 

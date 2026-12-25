@@ -2,6 +2,8 @@
 # Author: Derrick Lyndon Pallas <derrick@pallas.us>
 
 import pytest
+import numpy as np
+from random import random
 from struct import pack, unpack, calcsize
 from ctypes import sizeof, alignment, Structure
 from ctypes import c_float, c_double, c_uint8, c_int32, c_uint64
@@ -131,5 +133,31 @@ def test_inherited_data(world, entities):
     parent.sub(data)
     assert not child.has(data)
     assert child.get(data) is None
+
+
+def test_numpy_batches(world, entities):
+    position = world.entity("Position", id="low", layout=("2f", 4))
+    velocity = world.entity("Velocity", id="low", layout=("2f", 4))
+
+    for i in range(10000):
+        e = world.entity()
+        e.set(position, pack("ff", 0.0, 0.0))
+        e.set(velocity, pack("ff", random(), random()))
+
+    q = world.query("Position, Velocity")
+    def process(ps, vs):
+        p = np.asarray(ps, copy=False)
+        v = np.asarray(vs, copy=False)
+
+        p += v
+
+    for i in range(10):
+        iter(q).batch(process)
+
+    for x in world.each(position):
+        p = px, py = unpack("ff", x.get(position))
+        v = vx, vy = unpack("ff", x.get(velocity))
+        assert px == pytest.approx(vx * (i + 1))
+        assert py == pytest.approx(vy * (i + 1))
 
 #
