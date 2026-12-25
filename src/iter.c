@@ -4,6 +4,7 @@
 
 #include <assert.h>
 
+#include "buffer.h"
 #include "entity.h"
 #include "iter.h"
 #include "world.h"
@@ -17,6 +18,7 @@ typedef struct Iter_t {
     PyObject *owner;
     ecs_iter_t iter;
     int32_t row;
+    int32_t batch;
 } Iter_t;
 
 ecs_iter_t *
@@ -65,6 +67,7 @@ Iter_make(World_t *world, PyObject *owner, ecs_iter_t iter) {
     self->owner = iter.next ? Py_NewRef(owner) : NULL;
     self->iter = iter;
     self->row = 0;
+    self->batch = 0;
 
     return self;
 }
@@ -103,6 +106,7 @@ Iter_iternext(Iter_t *self) {
         self->row = !self->iter.count;
         if (!self->iter.count)
             Py_RETURN_NONE;
+        ++self->batch;
     }
 
     Entity_t *entity = Entity_make(self->world, self->iter.entities[self->row++]);
@@ -270,7 +274,102 @@ Iter_subscript(Iter_t *self, PyObject *key) {
     return (PyObject *)Entity_make(self->world, id);
 }
 
+static PyObject *
+Iter_field(World_t *world, Iter_t *self, int8_t index) {
+    if (!ecs_field_is_set(&self->iter, index))
+        Py_RETURN_NONE;
+
+    size_t size = ecs_field_size(&self->iter, index);
+    if (!size)
+        Py_RETURN_NONE;
+
+    Py_ssize_t count = self->iter.count;
+
+    bool shared = !ecs_field_is_self(&self->iter, index);
+    bool sparse = self->iter.row_fields & (1ull << index);
+    bool readonly = ecs_field_is_readonly(&self->iter, index);
+
+    if (shared) {
+        if (!count)
+            count = 1;
+        void *data = sparse
+            ? ecs_field_at_w_size(&self->iter, size, index, 0)
+            : ecs_field_w_size(&self->iter, size, index);
+            ;
+        return Buffer_make_shared(world, data, size, count, readonly);
+    } else if (!sparse) {
+        void *data = sparse
+            ? ecs_field_at_w_size(&self->iter, size, index, 0)
+            : ecs_field_w_size(&self->iter, size, index);
+            ;
+        return Buffer_make_dense(world, data, size, count, readonly);
+    }
+
+    void **rows = NULL;
+    PyObject *view = Buffer_make_sparse(world, &rows, size, count, readonly);
+    if (!view)
+        return NULL;
+
+    for (Py_ssize_t i = 0; i < count; ++i)
+        rows[i] = ecs_field_at_w_size(&self->iter, size, index, i);
+
+    return view;
+}
+
+static PyObject *
+Iter_batch(Iter_t *self, PyObject *callee) {
+    ecs_world_t *world = Iter_to_World(self);
+    if (!world)
+        goto bail;
+
+    if (!PyCallable_Check(callee))
+        return PyErr_Format(PyExc_TypeError
+            , "Expected callable, got %R"
+            , callee
+            );
+
+    if (self->batch)
+        return PyErr_Format(PyExc_RuntimeError
+            , "Iterator %R partially consumed"
+            , self
+            );
+
+    PyObject *argv[FLECS_TERM_COUNT_MAX];
+    while (self->iter.next && ecs_iter_next(&self->iter)) {
+        ++self->batch;
+
+        for (int i = 0 ; i < self->iter.field_count ; ++i) {
+            argv[i] = Iter_field(self->world, self, i);
+            if (!argv[i]) {
+                while (i)
+                    Py_DECREF(argv[--i]);
+                goto bail;
+            }
+        }
+
+        PyObject *result = PyObject_Vectorcall(callee, argv, self->iter.field_count, NULL);
+
+        for (int i = 0 ; i < self->iter.field_count ; ++i)
+            Py_DECREF(argv[i]);
+
+        if (!result)
+            goto bail;
+
+        Py_DECREF(result);
+    }
+
+    Py_CLEAR(self->owner);
+    Py_RETURN_NONE;
+bail:
+    if (self->owner)
+        ecs_iter_fini(&self->iter);
+
+    Py_CLEAR(self->owner);
+    return NULL;
+}
+
 static PyMethodDef Iter_methods[] = {
+    { "batch", (PyCFunction)Iter_batch, METH_O },
     { NULL },
 };
 
