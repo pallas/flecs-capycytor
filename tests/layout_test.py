@@ -160,4 +160,32 @@ def test_numpy_batches(world, entities):
         assert px == pytest.approx(vx * (i + 1))
         assert py == pytest.approx(vy * (i + 1))
 
+
+def test_numpy_shared_buffer(world, entities):
+    position = world.entity("Position", id="low", layout=("2f", 4))
+    velocity = world.entity("Velocity", id="low", layout=("2f", 4))
+
+    for i in range(10000):
+        e = world.entity()
+        e.set(position, pack("ff", 0.0, 0.0))
+
+    engine = world.entity("engine", components=[velocity])
+    engine.set(velocity, pack("ff", 2.0, 3.0))
+
+    q = world.query("Position, [in] Velocity(engine)")
+    def process(ps, vs):
+        p = np.asarray(ps, copy=False)
+        v = np.asarray(vs, copy=False)
+
+        p += v
+
+    for i in range(10):
+        iter(q).batch(process)
+
+    for x in world.each(position):
+        p = px, py = unpack("ff", x.get(position))
+        v = vx, vy = unpack("ff", engine.get(velocity))
+        assert px == pytest.approx(vx * (i + 1))
+        assert py == pytest.approx(vy * (i + 1))
+
 #
