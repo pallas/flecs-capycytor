@@ -19,6 +19,9 @@ typedef struct World_t {
     ecs_world_t *world;
     int32_t pins;
     bool active;
+
+    ecs_entity_t module;
+    ecs_entity_t format, format_string;
 } World_t;
 
 bool
@@ -89,6 +92,24 @@ World_get_pair(World_t *self, ecs_id_t id, ecs_entity_t *first, ecs_entity_t *se
         , (PyObject *)self
         );
     return false;
+}
+
+const char *
+World_format_string(World_t *self, ecs_id_t id) {
+    if (!self->active)
+        return NULL;
+
+    ecs_entity_t entity = ecs_get_typeid(self->world, id);
+    if (!entity)
+        return NULL;
+
+    const ecs_string_t *value = ecs_get_id(
+        self->world,
+        entity,
+        self->format_string
+    );
+
+    return value ? *value : NULL;
 }
 
 ecs_id_t
@@ -356,11 +377,32 @@ World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
     self->pins = 0;
     self->active = false;
     self->world = ecs_mini();
-    if (self->world) {
-        self->active = true;
-        return (PyObject *)self;
-    }
+    if (!self->world)
+        goto bail;
 
+    ecs_entity_t meta = ECS_IMPORT(self->world, FlecsMeta);
+    if (!meta)
+        goto bail;
+
+    self->module = ecs_entity(self->world, {
+        .name = "capycytor"
+    });
+    if (!self->module)
+        goto bail;
+
+    self->format = ecs_entity(self->world, {
+        .name = "Format",
+        .parent = self->module
+    });
+    if (!self->format)
+        goto bail;
+
+    self->format_string = ecs_pair(self->format, ecs_id(ecs_string_t));
+
+    self->active = true;
+    return (PyObject *)self;
+
+bail:
     Py_CLEAR(self);
     return PyErr_Format(PyExc_RuntimeError
         , "Failed to initialize %N"
@@ -390,6 +432,105 @@ World_dealloc(World_t *self) {
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
     release((PyObject *)self);
     Py_CLEAR(type);
+}
+
+inline
+static bool
+Parse_layout(PyObject *value, uint32_t *size, uint32_t *alignment, const char * format[]) {
+    if (PyUnicode_Check(value)) {
+        *format = fc_as_utf8(value);
+        if (!*format)
+            return false;
+
+        Py_ssize_t result = PyBuffer_SizeFromFormat(*format);
+        if (result < 0)
+            return false;
+
+        *size = result;
+        *alignment = !!*size;
+    } else if (!PyTuple_Check(value) || PyTuple_Size(value) != 2) {
+            PyErr_Format(PyExc_TypeError
+                , "Expected str | tuple[int|str, int], got %R"
+                , value
+                );
+            return false;
+    } else {
+        PyObject *first = PyTuple_GetItem(value, 0);
+        if (PyUnicode_Check(first)) {
+            *format = fc_as_utf8(first);
+            if (!*format)
+                return false;
+
+            Py_ssize_t result = PyBuffer_SizeFromFormat(*format);
+            if (result < 0)
+                return false;
+
+            if (PyLong_AsUInt32(PyTuple_GetItem(value, 1), alignment) < 0)
+                return false;
+
+            *size = result;
+        } else if (fc_unpack_uint32s(value, size, alignment)) {
+            return NULL;
+        } else {
+            *format = NULL;
+        }
+    }
+
+    if (!*size && !*alignment) /* this is fine ☕🔥🏠 */
+        return true;
+
+    if (*size > INT32_MAX && *alignment > INT32_MAX) {
+        PyErr_Format(PyExc_OverflowError
+            , "(size=%llu, alignment=%llu) exceeds ecs_size_t"
+            , (unsigned long long)*size
+            , (unsigned long long)*alignment
+            );
+        return false;
+    } else if (*size > INT32_MAX) {
+        PyErr_Format(PyExc_OverflowError
+            , "size=%llu exceeds ecs_size_t"
+            , (unsigned long long)*size
+            );
+        return false;
+    } else if (*alignment > INT32_MAX) {
+        PyErr_Format(PyExc_OverflowError
+            , "alignment=%llu exceeds ecs_size_t"
+            , (unsigned long long)*alignment
+            );
+        return false;
+    } else if (!*size) {
+        PyErr_Format(PyExc_ValueError
+            , "alignment given without size"
+            );
+        return false;
+    } else if (!*alignment) {
+        PyErr_Format(PyExc_ValueError
+            , "size given without alignment"
+            );
+        return false;
+    } else if ((*alignment & (*alignment - 1))) {
+        PyErr_Format(PyExc_ValueError
+            , "Expected power-of-2 alignment, got %llu"
+            , (unsigned long long)*alignment
+            );
+        return false;
+    } else if (*alignment > ALIGNOF_MAX_ALIGN_T) {
+        PyErr_Format(PyExc_ValueError
+            , "size=%llu not a multiple of alignment=%llu"
+            , (unsigned long long)*size
+            , (unsigned long long)*alignment
+        );
+        return false;
+    } else if (*size % *alignment) {
+        PyErr_Format(PyExc_ValueError
+            , "size=%llu not a multiple of alignment=%llu"
+            , (unsigned long long)*size
+            , (unsigned long long)*alignment
+            );
+        return false;
+    }
+
+    return true;
 }
 
 static PyObject*
@@ -601,58 +742,9 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
 
     uint32_t size = 0;
     uint32_t alignment = 0;
-    if (opts.layout) {
-        if (!PyTuple_Check(opts.layout))
-            return PyErr_Format(PyExc_TypeError
-                , "Expected tuple[int, int], got %R"
-                , opts.layout
-                );
-        else if (fc_unpack_uint32s(opts.layout, &size, &alignment))
+    const char *format = NULL;
+    if (opts.layout && !Parse_layout(opts.layout, &size, &alignment, &format))
             return NULL;
-
-        if (!size && !alignment) { /* this is fine ☕🔥🏠 */ }
-        else if (size > INT32_MAX && alignment > INT32_MAX)
-            return PyErr_Format(PyExc_OverflowError
-                , "(size=%llu, alignment=%llu) exceeds ecs_size_t"
-                , (unsigned long long)size
-                , (unsigned long long)alignment
-                );
-        else if (size > INT32_MAX)
-            return PyErr_Format(PyExc_OverflowError
-                , "size=%llu exceeds ecs_size_t"
-                , (unsigned long long)size
-                );
-        else if (alignment > INT32_MAX)
-            return PyErr_Format(PyExc_OverflowError
-                , "alignment=%llu exceeds ecs_size_t"
-                , (unsigned long long)alignment
-                );
-        else if (!size)
-            return PyErr_Format(PyExc_ValueError
-                , "alignment given without size"
-                );
-        else if (!alignment)
-            return PyErr_Format(PyExc_ValueError
-                , "size given without alignment"
-                );
-        else if ((alignment & (alignment - 1)))
-            return PyErr_Format(PyExc_ValueError
-                , "Expected power-of-2 alignment, got %llu"
-                , (unsigned long long)alignment
-                );
-        else if (alignment > ALIGNOF_MAX_ALIGN_T)
-            return PyErr_Format(PyExc_ValueError
-                , "alignment=%llu exceeds maximum of %llu"
-                , (unsigned long long)alignment
-                , (unsigned long long)ALIGNOF_MAX_ALIGN_T
-                );
-        else if (size % alignment)
-            return PyErr_Format(PyExc_ValueError
-                , "size=%llu not a multiple of alignment=%llu"
-                , (unsigned long long)size
-                , (unsigned long long)alignment
-                );
-    }
 
     if (entity) {
         ecs_make_alive(self->world, entity);
@@ -725,7 +817,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         Py_CLEAR(iter);
     }
 
-    if (size && alignment) {
+    if (opts.layout && size && alignment) {
         ecs_component_desc_t desc = {
             .entity = entity,
             .type = {
@@ -741,6 +833,14 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
                 );
             goto bail;
         }
+
+        if (format)
+            ecs_set_id(self->world
+                , entity
+                , self->format_string
+                , sizeof(format)
+                , &format
+                );
     }
 
     Entity_t *object = Entity_make(self, entity);
