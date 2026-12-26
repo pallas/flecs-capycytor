@@ -778,7 +778,7 @@ World_query(World_t *self, PyObject *arg) {
         if (!expr)
             return NULL;
 
-        ecs_query_t *query = ecs_query_init(self->world, &(ecs_query_desc_t){
+        ecs_query_t *query = ecs_query_init(ecs_get_stage(self->world, 0), &(ecs_query_desc_t){
                 .expr = expr,
             });
         if (!query)
