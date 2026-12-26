@@ -201,10 +201,6 @@ Entity_G_enabled(Entity_t *self, void *closure) {
 
 static int
 Entity_S_enabled(Entity_t *self, PyObject *value, void *closure) {
-    ecs_world_t *world = Entity_inhabits_World(self);
-    if (!world)
-        return -1;
-
     if (!value) {
         PyErr_Format(PyExc_TypeError
             , "Cannot delete `enabled` from %R in %R"
@@ -216,6 +212,10 @@ Entity_S_enabled(Entity_t *self, PyObject *value, void *closure) {
 
     int enable = PyObject_IsTrue(value);
     if (enable < 0)
+        return -1;
+
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
         return -1;
 
     ecs_enable(world, self->entity, enable);
