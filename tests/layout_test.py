@@ -57,6 +57,15 @@ def test_get_set_struct(world, struct):
     assert a.get(data) == packed
     assert unpack(format, a.get(data)) == tuple(values)
 
+@pytest.mark.parametrize("format", (
+    "fff", "ddd", "b", "B", "hH", "iI", "qQ",
+    "?i", "bdb0d", "<bdb", ">If", "8s", "256s",
+))
+def test_format(world, format):
+    size = calcsize(format)
+    data = world.entity("Data", layout=format)
+    assert data.layout == (size, 1)
+    assert data.format == format
 
 @pytest.mark.parametrize("fields, values", (
     ((c_float, c_float, c_float), (1, 2, 3)),

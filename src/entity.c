@@ -147,6 +147,16 @@ Entity_G_layout(Entity_t *self, void *closure) {
 }
 
 static PyObject*
+Entity_G_format(Entity_t *self, void *closure) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    const char *format = World_format_string(self->world, self->entity);
+    return format ? PyUnicode_FromString(format) : Py_NewRef(Py_None);
+}
+
+static PyObject*
 Entity_G_version(Entity_t *self, void *closure) {
     return PyLong_FromUnsignedLongLong(ecs_get_version(self->entity));
 }
@@ -743,6 +753,7 @@ static PyGetSetDef Entity_getset[] = {
     { "exists", (getter)Entity_G_exists },
     { "id", (getter)Entity_G_id },
     { "layout", (getter)Entity_G_layout },
+    { "format", (getter)Entity_G_format },
     { "name", (getter)Entity_G_name, (setter)Entity_S_name },
     { "parent", (getter)Entity_G_parent, (setter)Entity_S_parent },
     { "path", (getter)Entity_G_path },
