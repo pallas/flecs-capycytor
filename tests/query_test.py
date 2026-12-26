@@ -46,7 +46,7 @@ def test_concurrency(world):
     from collections import Counter
     from itertools import product
 
-    q = world.query("_")
+    q = world.query("_, !Module(self|up)") # avoid flecs.Meta
     matches = set(q)
     assert matches
 
