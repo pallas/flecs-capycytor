@@ -606,6 +606,39 @@ Entity_hash(Entity_t *self) {
     return hash != -1 ? hash : -2;
 }
 
+static PyObject*
+Entity_repr(Entity_t *self) {
+    ecs_world_t *world = World_is_active(self->world)
+        ? to_World(self->world, NULL)
+        : NULL
+        ;
+    const char *status
+        = !world ? "defunct"
+        : ecs_is_alive(world, self->entity) ? "alive"
+        : "dead"
+        ;
+    const char *str = world
+        ? ecs_entity_str(world, self->entity)
+        : NULL
+        ;
+
+    if (!str)
+        return PyUnicode_FromFormat("<%T #%llu @ %llu (%s)>"
+            , (PyObject *)self
+            , (unsigned long long)ecs_strip_generation(self->entity)
+            , (unsigned long long)ecs_get_version(self->entity)
+            , status
+            );
+
+    PyObject *result = PyUnicode_FromFormat("<%T %s (%s)>"
+        , (PyObject *)self
+        , str
+        , status
+        );
+    ecs_os_free(str);
+    return result;
+}
+
 
 static PyObject *
 Entity_add(Entity_t *self, PyObject *value) {
@@ -775,6 +808,7 @@ static /* const */ PySlot Entity_slots[] = {
     PySlot_FUNC(Py_sq_contains, (void (*)(void))Entity_contains),
     PySlot_FUNC(Py_tp_iter, (void (*)(void))Entity_iter),
     PySlot_FUNC(Py_tp_hash, (void (*)(void))Entity_hash),
+    PySlot_FUNC(Py_tp_repr, (void (*)(void))Entity_repr),
     PySlot_STATIC_DATA(Py_tp_methods, Entity_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Entity_getset),
     PySlot_END,
