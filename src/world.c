@@ -1057,6 +1057,26 @@ World_remove_all(World_t *self, PyObject *value) {
     Py_RETURN_NONE;
 }
 
+static PyObject *
+World_delete_with(World_t *self, PyObject *value) {
+    if (!self->active)
+        return PyErr_Format(PyExc_ReferenceError
+            , "%R finalized"
+            , (PyObject *)self
+            );
+
+    ecs_id_t id = to_ID(self, value);
+    if (!id)
+        return NULL;
+
+    ecs_world_t *world = self->pins
+        ? ecs_get_stage(self->world, 0)
+        : self->world
+        ;
+    ecs_delete_with(world, id);
+    Py_RETURN_NONE;
+}
+
 static PyMethodDef World_methods[] = {
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
@@ -1065,6 +1085,7 @@ static PyMethodDef World_methods[] = {
     { "each", (PyCFunction)World_each, METH_O },
     { "readonly", (PyCFunction)World_readonly, METH_NOARGS },
     { "remove_all", (PyCFunction)World_remove_all, METH_O },
+    { "delete_with", (PyCFunction)World_delete_with, METH_O },
     { NULL },
 };
 
