@@ -684,6 +684,19 @@ Entity_has(Entity_t *self, PyObject *value) {
 }
 
 static PyObject *
+Entity_own(Entity_t *self, PyObject *value) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    ecs_id_t id = to_ID(self->world, value);
+    if (!id)
+        return NULL;
+
+    return PyBool_FromLong(ecs_owns_id(world, self->entity, id));
+}
+
+static PyObject *
 Entity_get(Entity_t *self, PyObject *component) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
@@ -770,6 +783,7 @@ static PyMethodDef Entity_methods[] = {
     { "add", (PyCFunction)Entity_add, METH_O },
     { "sub", (PyCFunction)Entity_sub, METH_O },
     { "has", (PyCFunction)Entity_has, METH_O },
+    { "own", (PyCFunction)Entity_own, METH_O },
     { "get", (PyCFunction)Entity_get, METH_O },
     { "set", (PyCFunction)Entity_set, METH_VARARGS },
     { NULL },
