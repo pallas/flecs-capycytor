@@ -617,7 +617,7 @@ Entity_repr(Entity_t *self) {
         : ecs_is_alive(world, self->entity) ? "alive"
         : "dead"
         ;
-    const char *str = world
+    char *str = world
         ? ecs_entity_str(world, self->entity)
         : NULL
         ;
