@@ -135,6 +135,8 @@ Buffer_dealloc(Buffer_t *self) {
 
 static int
 Buffer_getbuffer(Buffer_t *self, Py_buffer *view, int flags) {
+    view->obj = NULL;
+
     if (!self->world) {
         PyErr_Format(PyExc_BufferError
             , "Buffer %R already released"
@@ -143,7 +145,35 @@ Buffer_getbuffer(Buffer_t *self, Py_buffer *view, int flags) {
         return -1;
     }
 
-    if ((flags & PyBUF_WRITABLE) && self->buffer.readonly) {
+#define FC_PYBUF_FLAG(flags, name) ( (PyBUF_ ## name) == ((flags) & (PyBUF_ ## name)) )
+    const bool format = FC_PYBUF_FLAG(flags, FORMAT);
+    const bool indirect = FC_PYBUF_FLAG(flags, INDIRECT);
+    const bool nd = FC_PYBUF_FLAG(flags, ND);
+    const bool strides = FC_PYBUF_FLAG(flags, STRIDES);
+    const bool writable = FC_PYBUF_FLAG(flags, WRITABLE);
+
+    const bool any_contiguous = FC_PYBUF_FLAG(flags, ANY_CONTIGUOUS);
+    const bool c_contiguous = FC_PYBUF_FLAG(flags, C_CONTIGUOUS);
+    const bool f_contiguous = FC_PYBUF_FLAG(flags, F_CONTIGUOUS);
+#undef FC_PYBUF_FLAG
+
+    if (format && !self->buffer.format) {
+        PyErr_Format(PyExc_BufferError
+            , "%R is formless and void"
+            , (PyObject *)self
+            );
+        return -1;
+    }
+
+    if (!indirect && self->buffer.suboffsets) {
+        PyErr_Format(PyExc_BufferError
+            , "%R requires indirect buffer access"
+            , (PyObject *)self
+            );
+        return -1;
+    }
+
+    if (writable && self->buffer.readonly) {
         PyErr_Format(PyExc_BufferError
             , "%R is read-only"
             , (PyObject *)self
@@ -151,7 +181,37 @@ Buffer_getbuffer(Buffer_t *self, Py_buffer *view, int flags) {
         return -1;
     }
 
+    if (any_contiguous && !PyBuffer_IsContiguous(&self->buffer, 'A')) {
+        PyErr_Format(PyExc_BufferError
+            , "%R is not contiguous"
+            , (PyObject *)self
+            );
+        return -1;
+    }
+
+    if ((!strides || c_contiguous) && !PyBuffer_IsContiguous(&self->buffer, 'C')) {
+        PyErr_Format(PyExc_BufferError
+            , "%R is not C-contiguous"
+            , (PyObject *)self
+            );
+        return -1;
+    }
+
+    if (f_contiguous && !PyBuffer_IsContiguous(&self->buffer, 'F')) {
+        PyErr_Format(PyExc_BufferError
+            , "%R is not F-contiguous"
+            , (PyObject *)self
+            );
+        return -1;
+    }
+
     *view = self->buffer;
+
+    if (!format) view->format = NULL;
+    if (!indirect) view->suboffsets = NULL;
+    if (!nd) view->shape = NULL;
+    if (!strides) view->strides = NULL;
+
     view->obj = Py_NewRef((PyObject *)self);
 
     ecs_os_ainc(&self->exports);
