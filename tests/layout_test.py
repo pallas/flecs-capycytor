@@ -3,10 +3,11 @@
 
 import pytest
 import numpy as np
-from random import random
+from random import random, choice
 from struct import pack, unpack, calcsize
 from ctypes import sizeof, alignment, Structure
 from ctypes import c_float, c_double, c_uint8, c_int32, c_uint64
+from itertools import chain, combinations
 
 @pytest.mark.parametrize("layout", (
     (8, 4),
@@ -187,5 +188,46 @@ def test_numpy_shared_buffer(world, entities):
         v = vx, vy = unpack("ff", engine.get(velocity))
         assert px == pytest.approx(vx * (i + 1))
         assert py == pytest.approx(vy * (i + 1))
+
+
+@pytest.mark.parametrize("format, alignment", (
+    ("f", 4),
+    ("d", 8),
+))
+def test_sparse_batches(world, entities, format, alignment):
+    sparse = world["flecs","core","Sparse"]
+
+    accumulator = world.entity("accumulator", layout=(format, alignment))
+    values =  world.entity("values", layout=(format, alignment), components=(sparse,))
+
+    total = world.entity("total")
+    total.set(accumulator, pack(format, 0))
+
+    tags = entities("a","b","c")
+    tagsets = tuple(chain.from_iterable(combinations(tags, i) for i in range(len(tags)+1)))
+
+    xs = [
+        world.entity(components=choice(tagsets))
+        for i in range(10)
+    ]
+
+    for x in xs:
+        x.set(values, pack(format, random()))
+
+    def process(acc, vals):
+        assert acc.strides == (0,)
+        assert not acc.readonly
+
+        assert vals.suboffsets == (0,)
+        assert vals.readonly
+
+        acc[0] += sum(vals)
+
+    iter(world.query("[inout] accumulator(total), [in] values")).batch(process)
+
+    assert unpack(format, total.get(accumulator))[0] == pytest.approx(sum([
+        unpack(format, x.get(values))[0]
+        for x in xs
+    ]))
 
 #
