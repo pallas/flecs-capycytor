@@ -230,4 +230,71 @@ def test_sparse_batches(world, entities, format, alignment):
         for x in xs
     ]))
 
+
+def test_readonly_buffer(world):
+    data = world.entity("Data", layout=("f",4))
+    entity = world.entity("foo", components=(data,))
+    entity.set(data, pack("f", 0.0))
+
+    def process(view):
+        assert view.readonly
+        with pytest.raises(TypeError):
+            view[1] = 1
+
+    iter(world.query("[in] Data")).batch(process)
+    assert unpack("f", entity.get(data))[0] == pytest.approx(0.0)
+
+
+def test_broken_buffer(world):
+    data = world.entity("Data", layout=("f",4))
+    entity = world.entity("foo")
+
+    with pytest.raises(ValueError):
+        entity.set(data, b"lol_no")
+
+    assert not entity.has(data)
+
+
+def test_no_format_buffer(world):
+    data = world.entity("Data", layout=(4, 4))
+    world.entity("foo").set(data, b"abcd")
+
+    with pytest.raises(BufferError):
+        iter(world.query("Data")).batch(lambda view: None)
+
+    assert world["foo"].alive
+
+
+def test_world_pinning_buffer(world):
+    data = world.entity("Data", layout=("f", 4))
+    world.entity("foo").set(data, pack("f", 3.1415))
+
+    views = []
+    iter(world.query("Data")).batch(views.append)
+
+    full = views.pop()
+    hold = full[:]
+
+    assert full[0] == pytest.approx(3.1415)
+    with pytest.raises(BufferError):
+        world.entity()
+
+    full.release()
+
+    assert hold[0] == pytest.approx(3.1415)
+    with pytest.raises(BufferError):
+        world.entity()
+
+    hold.release()
+
+    assert world.entity().alive
+
+
+def test_no_matching_buffers(world):
+    world.entity("Data", layout=("f", 4))
+
+    views = []
+    iter(world.query("Data")).batch(views.append)
+    assert not views
+
 #
