@@ -712,8 +712,12 @@ Entity_has(Entity_t *self, PyObject *value) {
         return NULL;
 
     ecs_id_t id = to_ID(self->world, value);
-    if (!id)
-        return NULL;
+    if (!id) {
+        if (!PyErr_ExceptionMatches(PyExc_ReferenceError))
+            return NULL;
+        PyErr_Clear();
+        Py_RETURN_FALSE;
+    }
 
     return PyBool_FromLong(ecs_has_id(world, self->entity, id));
 }
@@ -725,8 +729,12 @@ Entity_own(Entity_t *self, PyObject *value) {
         return NULL;
 
     ecs_id_t id = to_ID(self->world, value);
-    if (!id)
-        return NULL;
+    if (!id) {
+        if (!PyErr_ExceptionMatches(PyExc_ReferenceError))
+            return NULL;
+        PyErr_Clear();
+        Py_RETURN_FALSE;
+    }
 
     return PyBool_FromLong(ecs_owns_id(world, self->entity, id));
 }
