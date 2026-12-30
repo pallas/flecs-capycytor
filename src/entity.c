@@ -423,15 +423,11 @@ Entity_G_path(Entity_t *self, void *closure) {
     if (!world)
         return NULL;
 
-    // TODO: use PyUnicodeWriter post 3.16
-    char *path = ecs_get_path(world, self->entity);
-    if (path) {
-        PyObject *object = PyUnicode_FromString(path);
-        ecs_os_free(path);
-        return object;
-    }
-
-    Py_RETURN_NONE;
+    ecs_strbuf_t buf = {0};
+    ecs_get_path_buf(world, self->entity, &buf);
+    PyObject *object = PyUnicode_DecodeUTF8(buf.content, buf.length, NULL);
+    ecs_strbuf_reset(&buf);
+    return object;
 }
 
 static PyObject*
