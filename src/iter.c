@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: MIT */
 /* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
 #include "common.h"
+#include "iter.h"
 
 #include <assert.h>
 
 #include "buffer.h"
 #include "entity.h"
-#include "iter.h"
 #include "world.h"
 #include "x-flecs.h"
 
@@ -401,8 +401,8 @@ static /* const */ PySlot Iter_slots[] = {
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Iter_dealloc),
     PySlot_FUNC(Py_mp_subscript, (void (*)(void))Iter_subscript),
-    PySlot_FUNC(Py_tp_iter, PyObject_SelfIter),
     PySlot_FUNC(Py_tp_iternext, (void (*)(void))Iter_iternext),
+    PySlot_FUNC(Py_tp_iter, PyObject_SelfIter),
     PySlot_STATIC_DATA(Py_tp_methods, Iter_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Iter_getset),
     PySlot_END,

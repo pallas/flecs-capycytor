@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: MIT */
 /* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
 #include "common.h"
+#include "query.h"
 
 #include <assert.h>
 
 #include "entity.h"
 #include "iter.h"
-#include "query.h"
 #include "world.h"
 #include "x-flecs.h"
 
@@ -261,12 +261,12 @@ static /* const */ PySlot Query_slots[] = {
     PySlot_SIZE(Py_tp_basicsize, sizeof(Query_t)),
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Query_dealloc),
-    PySlot_FUNC(Py_tp_str, (void (*)(void))Query_str),
-    PySlot_FUNC(Py_tp_iter, (void (*)(void))Query_iter),
-    PySlot_FUNC(Py_tp_call, (void (*)(void))Query_call),
-    PySlot_FUNC(Py_sq_length, (void (*)(void))Query_length),
-    PySlot_FUNC(Py_sq_contains, (void (*)(void))Query_contains),
     PySlot_FUNC(Py_nb_bool, (void (*)(void))Query_bool),
+    PySlot_FUNC(Py_sq_contains, (void (*)(void))Query_contains),
+    PySlot_FUNC(Py_sq_length, (void (*)(void))Query_length),
+    PySlot_FUNC(Py_tp_call, (void (*)(void))Query_call),
+    PySlot_FUNC(Py_tp_iter, (void (*)(void))Query_iter),
+    PySlot_FUNC(Py_tp_str, (void (*)(void))Query_str),
     PySlot_STATIC_DATA(Py_tp_methods, Query_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Query_getset),
     PySlot_END,

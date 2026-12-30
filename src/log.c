@@ -115,11 +115,11 @@ Log_log(PyObject *self, PyObject *args) {
 }
 
 static PyMethodDef Log_methods[] = {
-    { "level", Log_level, METH_VARARGS, NULL },
     { "colors", Log_colors, METH_VARARGS, NULL },
-    { "timestamp", Log_timestamp, METH_VARARGS, NULL },
-    { "timedelta", Log_timedelta, METH_VARARGS, NULL },
+    { "level", Log_level, METH_VARARGS, NULL },
     { "log", Log_log, METH_VARARGS, NULL },
+    { "timedelta", Log_timedelta, METH_VARARGS, NULL },
+    { "timestamp", Log_timestamp, METH_VARARGS, NULL },
     { NULL },
 };
 

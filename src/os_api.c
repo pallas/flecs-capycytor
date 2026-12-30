@@ -1,10 +1,9 @@
 /* SPDX-License-Identifier: MIT */
 /* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
 #include "common.h"
+#include "os_api.h"
 
 #include <string.h>
-
-#include "os_api.h"
 
 static void
 fc_init(void) {

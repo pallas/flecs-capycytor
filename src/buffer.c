@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 /* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
 #include "common.h"
-
 #include "buffer.h"
+
 #include "world.h"
 
 PyTypeObject *Buffer_type = NULL;
@@ -242,8 +242,8 @@ static /* const */ PySlot Buffer_slots[] = {
     PySlot_STATIC_DATA(Py_tp_name, "flecs_capycytor.Buffer"),
     PySlot_STATIC_DATA(Py_tp_doc, "Flecs ECS buffer"),
     PySlot_SIZE(Py_tp_basicsize, sizeof(Buffer_t)),
-    PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_SIZE(Py_tp_itemsize, sizeof(void *)),
+    PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Buffer_dealloc),
     PySlot_FUNC(Py_bf_getbuffer, (void (*)(void))Buffer_getbuffer),
     PySlot_FUNC(Py_bf_releasebuffer, (void (*)(void))Buffer_releasebuffer),

@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
 #include "common.h"
-
 #include "context.h"
 
 #include <assert.h>

@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: MIT */
 /* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
 #include "common.h"
+#include "value.h"
 
 #include <assert.h>
 
-#include "value.h"
 #include "entity.h"
 #include "x-flecs.h"
 
@@ -140,9 +140,9 @@ static /* const */ PySlot Value_slots[] = {
     PySlot_SIZE(Py_tp_basicsize, sizeof(Value_t)),
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Value_dealloc),
-    PySlot_FUNC(Py_tp_richcompare, (void (*)(void))Value_richcompare),
     PySlot_FUNC(Py_tp_hash, (void (*)(void))Value_hash),
     PySlot_FUNC(Py_tp_repr, (void (*)(void))Value_repr),
+    PySlot_FUNC(Py_tp_richcompare, (void (*)(void))Value_richcompare),
     PySlot_FUNC(Py_tp_str, (void (*)(void))Value_str),
     PySlot_STATIC_DATA(Py_tp_methods, Value_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Value_getset),

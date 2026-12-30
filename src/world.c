@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 /* Author: Derrick Lyndon Pallas <derrick@pallas.us> */
 #include "common.h"
+#include "world.h"
 
 #include <assert.h>
 #include <inttypes.h>
@@ -10,7 +11,6 @@
 #include "iter.h"
 #include "query.h"
 #include "value.h"
-#include "world.h"
 #include "x-flecs.h"
 
 PyTypeObject *World_type = NULL;
@@ -1097,12 +1097,12 @@ World_delete_with(World_t *self, PyObject *value) {
 static PyMethodDef World_methods[] = {
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
+    { "delete_with", (PyCFunction)World_delete_with, METH_O },
+    { "each", (PyCFunction)World_each, METH_O },
     { "entity", (PyCFunction)(void (*)(void))World_entity, METH_VARARGS | METH_KEYWORDS },
     { "query", (PyCFunction)World_query, METH_O },
-    { "each", (PyCFunction)World_each, METH_O },
     { "readonly", (PyCFunction)World_readonly, METH_NOARGS },
     { "remove_all", (PyCFunction)World_remove_all, METH_O },
-    { "delete_with", (PyCFunction)World_delete_with, METH_O },
     { NULL },
 };
 
@@ -1114,9 +1114,9 @@ static PyGetSetDef World_getset[] = {
 static /* const */ PySlot World_slots[] = {
     PySlot_STATIC_DATA(Py_tp_name, "flecs_capycytor.World"),
     PySlot_STATIC_DATA(Py_tp_doc, "Flecs ECS world"),
+    PySlot_FUNC(Py_tp_new, (void (*)(void))World_new),
     PySlot_SIZE(Py_tp_basicsize, sizeof(World_t)),
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT),
-    PySlot_FUNC(Py_tp_new, (void (*)(void))World_new),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))World_dealloc),
     PySlot_FUNC(Py_mp_subscript, (void (*)(void))World_subscript),
     PySlot_FUNC(Py_sq_contains, (void (*)(void))World_contains),
