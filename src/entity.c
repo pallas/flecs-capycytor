@@ -488,12 +488,9 @@ Entity_G_type(Entity_t *self, void *closure) {
         return NULL;
 
     const ecs_type_t *type = ecs_get_type(world, self->entity);
-    if (!type)
-        return PyTuple_New(0);
-
     PyObject *object = PyFrozenSet_New(NULL);
-    if (!object)
-        return NULL;
+    if (!type || !object)
+        return object;
 
     for (int32_t i = 0; i < type->count; ++i) {
         PyObject *item = ID_make(self->world, type->array[i]);
