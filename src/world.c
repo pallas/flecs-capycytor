@@ -9,6 +9,7 @@
 #include "entity.h"
 #include "iter.h"
 #include "query.h"
+#include "value.h"
 #include "world.h"
 #include "x-flecs.h"
 
@@ -80,10 +81,15 @@ World_get_pair(World_t *self, ecs_id_t id, ecs_entity_t *first, ecs_entity_t *se
         return false;
     }
 
-    *first = ecs_pair_first(self->world, id);
-    *second = ecs_pair_second(self->world, id);
+    bool literal = ECS_IS_VALUE_PAIR(id);
 
-    if (*first && *second)
+    *first = ecs_pair_first(self->world, id);
+    *second = literal
+        ? ECS_PAIR_SECOND(id)
+        : ecs_pair_second(self->world, id)
+        ;
+
+    if (*first && (literal || *second))
         return true;
 
     PyErr_Format(PyExc_ReferenceError
@@ -125,7 +131,9 @@ World_valid_id(World_t *self, ecs_id_t id) {
     if ((id
         && ecs_id_is_pair(id)
         && ecs_pair_first(self->world, id)
-        && ecs_pair_second(self->world, id)
+        && ((ECS_IS_VALUE_PAIR(id)
+            || ecs_pair_second(self->world, id)
+            ))
         )) return id;
     else if ((id
         && !ecs_id_is_pair(id)
@@ -288,6 +296,9 @@ to_ID(World_t *self, PyObject *value) {
         return 0;
     }
 
+    if (PyObject_TypeCheck(value, Value_type))
+        return to_Value(self, (Value_t*)value);
+
     if (!PyTuple_Check(value))
         return World_id_basic(self, value);
 
@@ -355,6 +366,12 @@ ID_make(World_t *self, ecs_id_t id) {
     Entity_t *relation = Entity_make(self, first);
     if (!relation)
         return NULL;
+
+    if (ECS_IS_VALUE_PAIR(id)) {
+        Value_t *value = Value_make(relation, (uint32_t)second);
+        Py_DECREF((PyObject *)relation);
+        return (PyObject *)value;
+    }
 
     Entity_t *target = Entity_make(self, second);
     if (!target) {

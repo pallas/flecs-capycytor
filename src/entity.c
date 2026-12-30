@@ -6,6 +6,7 @@
 
 #include "entity.h"
 #include "iter.h"
+#include "value.h"
 #include "world.h"
 #include "x-flecs.h"
 
@@ -820,6 +821,19 @@ bail:
     return NULL;
 }
 
+static PyObject *
+Entity_value(Entity_t *self, PyObject *arg) {
+    uint32_t value;
+    if (PyLong_AsUInt32(arg, &value) < 0)
+        return NULL;
+
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    return (PyObject *)Value_make(self, value);
+}
+
 static PyMethodDef Entity_methods[] = {
     { "clear", (PyCFunction)Entity_clear, METH_NOARGS },
     { "delete", (PyCFunction)Entity_delete, METH_NOARGS },
@@ -829,6 +843,7 @@ static PyMethodDef Entity_methods[] = {
     { "own", (PyCFunction)Entity_own, METH_O },
     { "get", (PyCFunction)Entity_get, METH_O },
     { "set", (PyCFunction)Entity_set, METH_VARARGS },
+    { "value", (PyCFunction)Entity_value, METH_O },
     { NULL },
 };
 

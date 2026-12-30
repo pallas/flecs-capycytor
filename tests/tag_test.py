@@ -203,4 +203,85 @@ def test_id_string_patterns(world, entities, pattern, equivalent):
     with pytest.raises(ValueError):
         e.add(pattern)
 
+
+@pytest.mark.parametrize("literal", (0, 42, 2**32 - 1))
+def test_literal_value(world, entities, literal):
+    tag, foo = entities("Tag", "foo")
+    pair = tag.value(literal)
+
+    assert not foo.has(pair)
+    assert pair not in foo.type
+
+    foo.add(pair)
+    assert foo.has(pair)
+    assert pair in foo.type
+    assert not foo.has(tag.value(1))
+
+    it = iter(world.query("(Tag, *)"))
+    assert next(it) == foo
+    assert it.ids == (pair,)
+    assert it.ids[0].relation == tag
+    assert it.ids[0].value == literal
+    assert not list(it)
+
+    foo.sub(pair)
+    assert not foo.has(pair)
+    assert pair not in foo.type
+
+
+def test_value_and_entity_coexistence(world, entities):
+    tag, target, foo = entities("tag", "target", "foo")
+
+    entity_pair = (tag, target)
+    value_pair = tag.value(target.id)
+
+    initial = foo.type
+
+    assert not foo.has(entity_pair)
+    assert not foo.has(value_pair)
+    assert foo.type == initial
+
+    foo.add(entity_pair)
+    assert foo.has(entity_pair)
+    assert not foo.has(value_pair)
+    assert foo.type == initial | { entity_pair, }
+
+    foo.add(value_pair)
+    assert foo.has(entity_pair)
+    assert foo.has(value_pair)
+    assert foo.type == initial | { entity_pair, value_pair, }
+
+    foo.sub(entity_pair)
+    assert not foo.has(entity_pair)
+    assert foo.has(value_pair)
+    assert foo.type == initial | { value_pair, }
+
+    foo.sub(value_pair)
+    assert not foo.has(entity_pair)
+    assert not foo.has(value_pair)
+    assert foo.type == initial
+
+
+def test_value_lifetime(world):
+    foo = world.entity("foo")
+
+    old = world.entity("tag").value(42)
+    assert not foo.has(old)
+
+    foo.add(old)
+    assert foo.has(old)
+
+    old.relation.delete()
+    assert not foo.has(old)
+
+    new = world.entity("tag", id=old.relation.id).value(42)
+    assert old.relation.id == new.relation.id
+    assert old.relation.version != new.relation.version
+    assert not foo.has(old)
+    assert not foo.has(new)
+
+    foo.add(new)
+    assert not foo.has(old)
+    assert foo.has(new)
+
 #

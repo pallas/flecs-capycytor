@@ -24,4 +24,6 @@ typedef struct Query_t Query_t;
 
 typedef struct Buffer_t Buffer_t;
 
+typedef struct Value_t Value_t;
+
 #endif//FC_TYPES_H

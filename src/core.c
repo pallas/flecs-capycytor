@@ -11,6 +11,7 @@
 #include "log.h"
 #include "os_api.h"
 #include "query.h"
+#include "value.h"
 #include "world.h"
 #include "x-flecs.h"
 
@@ -65,6 +66,7 @@ PyInit__core(void) {
     && register_Entity(module)
     && register_Query(module)
     && register_Iter(module)
+    && register_Value(module)
     )) return module;
 
     Py_CLEAR(module);

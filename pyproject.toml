@@ -69,6 +69,7 @@ depends = [
 	"src/log.h",
 	"src/os_api.h",
 	"src/query.h",
+	"src/value.h",
 	"src/world.h",
 	"vendor/flecs/flecs.h",
 	"vendor/flecs/flecs_config.h",
@@ -86,6 +87,7 @@ sources = [
 	"src/log.c",
 	"src/os_api.c",
 	"src/query.c",
+	"src/value.c",
 	"src/world.c",
 	"vendor/flecs/x-flecs.c",
 ]
