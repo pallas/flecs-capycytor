@@ -257,7 +257,7 @@ static PyGetSetDef Query_getset[] = {
 
 static /* const */ PySlot Query_slots[] = {
     PySlot_STATIC_DATA(Py_tp_name, "flecs_capycytor.Query"),
-    PySlot_STATIC_DATA(Py_tp_doc, "Flecs ECS entity"),
+    PySlot_STATIC_DATA(Py_tp_doc, "Flecs ECS query"),
     PySlot_SIZE(Py_tp_basicsize, sizeof(Query_t)),
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Query_dealloc),
