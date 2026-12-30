@@ -2,6 +2,7 @@
 # Author: Derrick Lyndon Pallas <derrick@pallas.us>
 
 import pytest
+from random import randint
 
 def test_tag(world):
     t = world.entity()
@@ -283,5 +284,19 @@ def test_value_lifetime(world):
     foo.add(new)
     assert not foo.has(old)
     assert foo.has(new)
+
+
+def test_value_tags(world, entities):
+    tag, foo = entities("tag", "foo")
+
+    values = {
+        randint(0,255)
+        for _ in range(10)
+    }
+
+    for value in values:
+        foo.add(tag.value(value))
+
+    assert foo.values(tag) == values == foo.values("tag")
 
 #

@@ -831,6 +831,53 @@ Entity_value(Entity_t *self, PyObject *arg) {
     return (PyObject *)Value_make(self, value);
 }
 
+static PyObject *
+Entity_values(Entity_t *self, PyObject *value) {
+    const ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    ecs_entity_t relation;
+    switch (World_lookup_entity(self->world, value, &relation)) {
+    case 0: PyErr_SetObject(PyExc_KeyError, value); /* fallthrough */
+    case -1: return NULL;
+    default: Py_UNREACHABLE();
+    case 1: break;
+    }
+
+    if (!relation)
+        relation = to_Entity(self->world, (Entity_t *)value);
+
+    world = ecs_get_world(world);
+
+    const ecs_table_t *table = ecs_get_table(world, self->entity);
+    PyObject *object = PyFrozenSet_New(NULL);
+    if (!table || !object)
+        return object;
+
+    const ecs_id_t pattern = ecs_pair(relation, EcsWildcard);
+
+    ecs_id_t id;
+    int32_t index = -1;
+    while ((index = ecs_search_offset(world, table, index+1, pattern, &id)) >= 0) {
+        if (!ECS_IS_VALUE_PAIR(id))
+            continue;
+
+        PyObject *item = PyLong_FromUInt32(ECS_PAIR_SECOND(id));
+        if (!item) {
+            Py_DECREF(object);
+            return NULL;
+        } else if (PySet_Add(object, item)) {
+            Py_DECREF(item);
+            Py_DECREF(object);
+            return NULL;
+        } else {
+            Py_DECREF(item);
+        }
+    }
+
+    return object;
+}
 static PyMethodDef Entity_methods[] = {
     { "clear", (PyCFunction)Entity_clear, METH_NOARGS },
     { "delete", (PyCFunction)Entity_delete, METH_NOARGS },
@@ -841,6 +888,7 @@ static PyMethodDef Entity_methods[] = {
     { "get", (PyCFunction)Entity_get, METH_O },
     { "set", (PyCFunction)Entity_set, METH_VARARGS },
     { "value", (PyCFunction)Entity_value, METH_O },
+    { "values", (PyCFunction)Entity_values, METH_O },
     { NULL },
 };
 
