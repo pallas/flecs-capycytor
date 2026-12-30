@@ -635,6 +635,41 @@ Entity_repr(Entity_t *self) {
     return result;
 }
 
+static PyObject*
+Entity_str(Entity_t *self) {
+    ecs_world_t *world = World_is_active(self->world)
+        ? to_World(self->world, NULL)
+        : NULL
+        ;
+
+    if (!world)
+        return PyUnicode_FromFormat("<%T #%llu @ %llu (defunct)>"
+            , (PyObject *)self
+            , (unsigned long long)ecs_strip_generation(self->entity)
+            , (unsigned long long)ecs_get_version(self->entity)
+            );
+
+    if (!ecs_is_alive(world, self->entity))
+        return PyUnicode_FromFormat("<%T #%llu @ %llu (dead)>"
+            , (PyObject *)self
+            , (unsigned long long)ecs_strip_generation(self->entity)
+            , (unsigned long long)ecs_get_version(self->entity)
+            );
+
+    const char *symbol = ecs_get_symbol(world, self->entity);
+    if (symbol && *symbol)
+        return PyUnicode_FromString(symbol);
+
+    const char *alias = x_ecs_get_alias(world, self->entity);
+    if (alias && *alias)
+        return PyUnicode_FromString(alias);
+
+    ecs_strbuf_t buf = {0};
+    ecs_get_path_buf(world, self->entity, &buf);
+    PyObject *object = PyUnicode_DecodeUTF8(buf.content, buf.length, NULL);
+    ecs_strbuf_reset(&buf);
+    return object;
+}
 
 static PyObject *
 Entity_add(Entity_t *self, PyObject *value) {
@@ -819,6 +854,7 @@ static /* const */ PySlot Entity_slots[] = {
     PySlot_FUNC(Py_tp_iter, (void (*)(void))Entity_iter),
     PySlot_FUNC(Py_tp_hash, (void (*)(void))Entity_hash),
     PySlot_FUNC(Py_tp_repr, (void (*)(void))Entity_repr),
+    PySlot_FUNC(Py_tp_str, (void (*)(void))Entity_str),
     PySlot_STATIC_DATA(Py_tp_methods, Entity_methods),
     PySlot_STATIC_DATA(Py_tp_getset, Entity_getset),
     PySlot_END,
