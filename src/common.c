@@ -5,8 +5,6 @@
 #include <assert.h>
 #include <string.h>
 
-#include "entity.h"
-#include "world.h"
 #include "x-flecs.h"
 
 int
