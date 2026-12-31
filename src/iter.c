@@ -100,12 +100,9 @@ Iter_iternext(Iter_t *self) {
     }
 
     Entity_t *entity = Entity_make(self->world, self->iter.entities[self->row++]);
-    if (!entity)
-        goto bail;
+    if (entity)
+        return (PyObject *)entity;
 
-    return (PyObject *)entity;
-
-bail:
     Iter_reset(self);
     return NULL;
 }
