@@ -108,16 +108,6 @@ def test_disabled(world):
     assert not world.entity(enabled=None).enabled
     assert not world.entity(enabled=False).enabled
 
-def test_orphaned(world):
-    e = world.entity()
-
-    world.__exit__()
-
-    assert not e.valid
-
-    with pytest.raises(ReferenceError):
-        e.enabled = False
-
 
 def test_equality(world):
     e = world.entity()

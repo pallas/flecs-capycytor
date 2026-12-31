@@ -19,16 +19,10 @@ typedef struct World_t {
     PyObject_HEAD
     ecs_world_t *world;
     int32_t pins;
-    bool active;
 
     ecs_entity_t module;
     ecs_entity_t format, format_string;
 } World_t;
-
-bool
-World_is_active(World_t *self) {
-    return self->active;
-}
 
 ecs_world_t *
 to_World(World_t *self, PyObject *other) {
@@ -41,22 +35,6 @@ to_World(World_t *self, PyObject *other) {
         return NULL;
     }
 
-    if (!self->active) {
-        if (other) {
-            PyErr_Format(PyExc_ReferenceError
-                , "%R belongs to finalized %R"
-                , other
-                , (PyObject *)self
-                );
-        } else {
-            PyErr_Format(PyExc_ReferenceError
-                , "%R finalized"
-                , (PyObject *)self
-                );
-        }
-        return NULL;
-    }
-
     return self->pins
         ? ecs_get_stage(self->world, 0)
         : self->world
@@ -65,14 +43,6 @@ to_World(World_t *self, PyObject *other) {
 
 bool
 World_get_pair(World_t *self, ecs_id_t id, ecs_entity_t *first, ecs_entity_t *second) {
-    if (!self->active) {
-        PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-        return false;
-    }
-
     if (!ecs_id_is_pair(id)) {
         PyErr_Format(PyExc_ValueError
             , "Non-pair ID %llu"
@@ -102,9 +72,6 @@ World_get_pair(World_t *self, ecs_id_t id, ecs_entity_t *first, ecs_entity_t *se
 
 const char *
 World_format_string(World_t *self, ecs_id_t id) {
-    if (!self->active)
-        return NULL;
-
     ecs_entity_t entity = ecs_get_typeid(self->world, id);
     if (!entity)
         return NULL;
@@ -120,14 +87,6 @@ World_format_string(World_t *self, ecs_id_t id) {
 
 ecs_id_t
 World_valid_id(World_t *self, ecs_id_t id) {
-    if (!self->active) {
-        PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-        return 0;
-    }
-
     if ((id
         && ecs_id_is_pair(id)
         && ecs_pair_first(self->world, id)
@@ -150,14 +109,6 @@ World_valid_id(World_t *self, ecs_id_t id) {
 
 ecs_id_t
 World_id_by_name(World_t *self, PyObject *value) {
-    if (!self->active) {
-        PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-        return 0;
-    }
-
     const char *name = fc_as_utf8(value);
     if (!name)
         return 0;
@@ -176,14 +127,6 @@ World_id_by_name(World_t *self, PyObject *value) {
 
 ecs_entity_t
 World_valid_entity(World_t *self, ecs_entity_t entity) {
-    if (!self->active) {
-        PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-        return 0;
-    }
-
     static const ecs_entity_t flags_mask = ~(ECS_ENTITY_MASK | ECS_GENERATION_MASK);
     if (!entity || (entity & flags_mask)) {
         PyErr_Format(PyExc_ValueError
@@ -206,14 +149,6 @@ World_valid_entity(World_t *self, ecs_entity_t entity) {
 
 ecs_entity_t
 World_entity_by_name(World_t *self, PyObject *value) {
-    if (!self->active) {
-        PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-        return 0;
-    }
-
     const char *name = fc_as_utf8(value);
     if (!name)
         return 0;
@@ -240,14 +175,6 @@ World_entity_by_name(World_t *self, PyObject *value) {
 
 ecs_entity_t
 World_entity_by_index(World_t *self, PyObject *value) {
-    if (!self->active) {
-        PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-        return 0;
-    }
-
     uint32_t id;
     if (PyLong_AsUInt32(value, &id))
         return 0;
@@ -288,14 +215,6 @@ World_id_basic(World_t *self, PyObject *value) {
 
 ecs_id_t
 to_ID(World_t *self, PyObject *value) {
-    if (!self->active) {
-        PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-        return 0;
-    }
-
     if (PyObject_TypeCheck(value, Value_type))
         return to_Value(self, (Value_t*)value);
 
@@ -341,14 +260,6 @@ bail:
 
 PyObject *
 ID_make(World_t *self, ecs_id_t id) {
-    if (!self->active) {
-        PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-        return 0;
-    }
-
     if (!ecs_id_is_pair(id)) {
         if (id & ECS_ID_FLAGS_MASK)
             return PyErr_Format(PyExc_NotImplementedError
@@ -392,7 +303,6 @@ World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
         return NULL;
 
     self->pins = 0;
-    self->active = false;
     self->world = ecs_mini();
     if (!self->world)
         goto bail;
@@ -416,7 +326,6 @@ World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
 
     self->format_string = ecs_pair(self->format, ecs_id(ecs_string_t));
 
-    self->active = true;
     return (PyObject *)self;
 
 bail:
@@ -434,9 +343,6 @@ World_enter(PyObject *self, PyObject *unused) {
 
 static PyObject*
 World_exit(World_t *self, PyObject *unused) {
-    if (self->active)
-        self->active = false;
-
     Py_RETURN_NONE;
 }
 
@@ -1056,12 +962,6 @@ World_readonly(World_t *self, PyObject *unused) {
 
 static PyObject *
 World_remove_all(World_t *self, PyObject *value) {
-    if (!self->active)
-        return PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-
     ecs_id_t id = to_ID(self, value);
     if (!id)
         return NULL;
@@ -1076,12 +976,6 @@ World_remove_all(World_t *self, PyObject *value) {
 
 static PyObject *
 World_delete_with(World_t *self, PyObject *value) {
-    if (!self->active)
-        return PyErr_Format(PyExc_ReferenceError
-            , "%R finalized"
-            , (PyObject *)self
-            );
-
     ecs_id_t id = to_ID(self, value);
     if (!id)
         return NULL;

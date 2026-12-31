@@ -23,7 +23,6 @@ World_has_Entity(World_t *world, Entity_t *entity) {
     return true
         && entity && PyObject_TypeCheck((PyObject *)entity, Entity_type)
         && Py_Is((PyObject *)world, (PyObject *)entity->world)
-        && World_is_active(world)
         && ecs_is_alive(to_World(world, NULL), entity->entity)
         ;;
 }
@@ -608,19 +607,12 @@ Entity_hash(Entity_t *self) {
 
 static PyObject*
 Entity_repr(Entity_t *self) {
-    ecs_world_t *world = World_is_active(self->world)
-        ? to_World(self->world, NULL)
-        : NULL
-        ;
-    const char *status
-        = !world ? "defunct"
-        : ecs_is_alive(world, self->entity) ? "alive"
+    ecs_world_t *world = to_World(self->world, NULL);
+    const char *status = ecs_is_alive(world, self->entity)
+        ? "alive"
         : "dead"
         ;
-    char *str = world
-        ? ecs_entity_str(world, self->entity)
-        : NULL
-        ;
+    char *str = ecs_entity_str(world, self->entity);
 
     if (!str)
         return PyUnicode_FromFormat("<%T #%llu @ %llu (%s)>"
@@ -641,17 +633,7 @@ Entity_repr(Entity_t *self) {
 
 static PyObject*
 Entity_str(Entity_t *self) {
-    ecs_world_t *world = World_is_active(self->world)
-        ? to_World(self->world, NULL)
-        : NULL
-        ;
-
-    if (!world)
-        return PyUnicode_FromFormat("<%T #%llu @ %llu (defunct)>"
-            , (PyObject *)self
-            , (unsigned long long)ecs_strip_generation(self->entity)
-            , (unsigned long long)ecs_get_version(self->entity)
-            );
+    ecs_world_t *world = to_World(self->world, NULL);
 
     if (!ecs_is_alive(world, self->entity))
         return PyUnicode_FromFormat("<%T #%llu @ %llu (dead)>"
