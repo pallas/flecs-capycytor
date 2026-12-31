@@ -125,7 +125,7 @@ bail:
 }
 
 static PyObject *
-Iter_G_entity(Iter_t *self, void *closure) {
+Iter_G_entity(Iter_t *self, void *unused) {
     if (!self->owner || !self->world || !self->row)
         return PyErr_Format(PyExc_ValueError
             , "No current result"
@@ -144,7 +144,7 @@ Iter_G_entity(Iter_t *self, void *closure) {
 }
 
 static PyObject *
-Iter_G_ids(Iter_t *self, void *closure) {
+Iter_G_ids(Iter_t *self, void *unused) {
     if (!self->owner || !self->world || !self->row)
         return PyErr_Format(PyExc_ValueError
             , "No current result"
@@ -177,7 +177,7 @@ Iter_G_ids(Iter_t *self, void *closure) {
 }
 
 static PyObject *
-Iter_G_sources(Iter_t *self, void *closure) {
+Iter_G_sources(Iter_t *self, void *unused) {
     if (!self->owner || !self->world || !self->row)
         return PyErr_Format(PyExc_ValueError
             , "No current result"

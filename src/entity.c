@@ -123,12 +123,12 @@ Entity_delete(Entity_t *self, PyObject *unused) {
 }
 
 static PyObject*
-Entity_G_id(Entity_t *self, void *closure) {
+Entity_G_id(Entity_t *self, void *unused) {
     return PyLong_FromUnsignedLongLong(ecs_strip_generation(self->entity));
 }
 
 static PyObject*
-Entity_G_layout(Entity_t *self, void *closure) {
+Entity_G_layout(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return NULL;
@@ -141,7 +141,7 @@ Entity_G_layout(Entity_t *self, void *closure) {
 }
 
 static PyObject*
-Entity_G_format(Entity_t *self, void *closure) {
+Entity_G_format(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return NULL;
@@ -151,12 +151,12 @@ Entity_G_format(Entity_t *self, void *closure) {
 }
 
 static PyObject*
-Entity_G_version(Entity_t *self, void *closure) {
+Entity_G_version(Entity_t *self, void *unused) {
     return PyLong_FromUnsignedLongLong(ecs_get_version(self->entity));
 }
 
 static PyObject*
-Entity_G_valid(Entity_t *self, void *closure) {
+Entity_G_valid(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_to_World(self);
     if (!world)
         PyErr_Clear();
@@ -168,7 +168,7 @@ Entity_G_valid(Entity_t *self, void *closure) {
 }
 
 static PyObject*
-Entity_G_alive(Entity_t *self, void *closure) {
+Entity_G_alive(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_to_World(self);
     if (!world)
         PyErr_Clear();
@@ -180,7 +180,7 @@ Entity_G_alive(Entity_t *self, void *closure) {
 }
 
 static PyObject*
-Entity_G_exists(Entity_t *self, void *closure) {
+Entity_G_exists(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_to_World(self);
     if (!world)
         PyErr_Clear();
@@ -192,7 +192,7 @@ Entity_G_exists(Entity_t *self, void *closure) {
 }
 
 static PyObject*
-Entity_G_enabled(Entity_t *self, void *closure) {
+Entity_G_enabled(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return NULL;
@@ -204,7 +204,7 @@ Entity_G_enabled(Entity_t *self, void *closure) {
 }
 
 static int
-Entity_S_enabled(Entity_t *self, PyObject *value, void *closure) {
+Entity_S_enabled(Entity_t *self, PyObject *value, void *unused) {
     if (!value) {
         PyErr_Format(PyExc_TypeError
             , "Cannot delete `enabled` from %R in %R"
@@ -227,7 +227,7 @@ Entity_S_enabled(Entity_t *self, PyObject *value, void *closure) {
 }
 
 static PyObject*
-Entity_G_name(Entity_t *self, void *closure) {
+Entity_G_name(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return NULL;
@@ -240,7 +240,7 @@ Entity_G_name(Entity_t *self, void *closure) {
 }
 
 static int
-Entity_S_name(Entity_t *self, PyObject *value, void *closure) {
+Entity_S_name(Entity_t *self, PyObject *value, void *unused) {
     if (!World_mutable(self->world))
         return -1;
 
@@ -278,7 +278,7 @@ Entity_S_name(Entity_t *self, PyObject *value, void *closure) {
 }
 
 static PyObject*
-Entity_G_alias(Entity_t *self, void *closure) {
+Entity_G_alias(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return NULL;
@@ -291,7 +291,7 @@ Entity_G_alias(Entity_t *self, void *closure) {
 }
 
 static int
-Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
+Entity_S_alias(Entity_t *self, PyObject *value, void *unused) {
     if (!World_mutable(self->world))
         return -1;
 
@@ -328,7 +328,7 @@ Entity_S_alias(Entity_t *self, PyObject *value, void *closure) {
 }
 
 static PyObject*
-Entity_G_parent(Entity_t *self, void *closure) {
+Entity_G_parent(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return NULL;
@@ -354,7 +354,7 @@ Entity_name_collision(ecs_world_t *world, ecs_entity_t entity, ecs_entity_t pare
 }
 
 static int
-Entity_S_parent(Entity_t *self, PyObject *value, void *closure) {
+Entity_S_parent(Entity_t *self, PyObject *value, void *unused) {
     if (!World_mutable(self->world))
         return -1;
 
@@ -425,7 +425,7 @@ Entity_S_parent(Entity_t *self, PyObject *value, void *closure) {
 }
 
 static PyObject*
-Entity_G_path(Entity_t *self, void *closure) {
+Entity_G_path(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return NULL;
@@ -438,7 +438,7 @@ Entity_G_path(Entity_t *self, void *closure) {
 }
 
 static PyObject*
-Entity_G_symbol(Entity_t *self, void *closure) {
+Entity_G_symbol(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return NULL;
@@ -451,7 +451,7 @@ Entity_G_symbol(Entity_t *self, void *closure) {
 }
 
 static int
-Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
+Entity_S_symbol(Entity_t *self, PyObject *value, void *unused) {
     if (!World_mutable(self->world))
         return -1;
 
@@ -488,7 +488,7 @@ Entity_S_symbol(Entity_t *self, PyObject *value, void *closure) {
 }
 
 static PyObject *
-Entity_G_type(Entity_t *self, void *closure) {
+Entity_G_type(Entity_t *self, void *unused) {
     ecs_world_t *world = Entity_inhabits_World(self);
     if (!world)
         return NULL;

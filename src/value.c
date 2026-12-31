@@ -57,12 +57,12 @@ to_Value(World_t *world, Value_t *self) {
 }
 
 static PyObject *
-Value_G_relation(Value_t *self, void *closure) {
+Value_G_relation(Value_t *self, void *unused) {
     return Py_NewRef((PyObject *)self->relation);
 }
 
 static PyObject *
-Value_G_value(Value_t *self, void *closure) {
+Value_G_value(Value_t *self, void *unused) {
     return PyLong_FromUInt32(self->value);
 }
 

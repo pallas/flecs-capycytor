@@ -135,7 +135,7 @@ Query_bool(Query_t *self) {
 }
 
 static PyObject*
-Query_G_plan(Query_t *self, void *closure) {
+Query_G_plan(Query_t *self, void *unused) {
     ecs_world_t *world = Query_to_World(self);
     if (!world)
         return NULL;
@@ -150,7 +150,7 @@ Query_G_plan(Query_t *self, void *closure) {
 }
 
 static PyObject *
-Query_G_vars(Query_t *self, void *closure) {
+Query_G_vars(Query_t *self, void *unused) {
     ecs_world_t *world = Query_to_World(self);
     if (!world)
         return NULL;

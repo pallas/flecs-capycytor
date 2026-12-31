@@ -871,7 +871,7 @@ bail:
 }
 
 static PyObject*
-World_G_scope(World_t *self, void *closure) {
+World_G_scope(World_t *self, void *unused) {
     ecs_entity_t entity = ecs_get_scope(self->world);
 
     if (entity)
@@ -881,7 +881,7 @@ World_G_scope(World_t *self, void *closure) {
 }
 
 static int
-World_S_scope(World_t *self, Entity_t *value, void *closure) {
+World_S_scope(World_t *self, Entity_t *value, void *unused) {
 
     if (!value || Py_IsNone((PyObject *)value)) {
         ecs_set_scope(self->world, 0);
