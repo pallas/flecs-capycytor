@@ -25,7 +25,7 @@ typedef struct World_t {
 } World_t;
 
 ecs_world_t *
-to_World(World_t *self, PyObject *other) {
+to_World(World_t *self) {
     if (!PyObject_TypeCheck((PyObject *)self, World_type)) {
         PyErr_Format(PyExc_TypeError
             , "Expected %N, got %R"

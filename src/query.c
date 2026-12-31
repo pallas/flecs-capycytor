@@ -42,12 +42,6 @@ to_Query(World_t *world, Query_t *self) {
     return self->query;
 }
 
-inline
-static ecs_world_t*
-Query_to_World(Query_t *self) {
-    return to_World(self->world, (PyObject *)self);
-}
-
 Query_t*
 Query_make(World_t *world, ecs_query_t *query) {
     Query_t *self = (Query_t *)PyType_GenericAlloc(Query_type, 0);
@@ -83,20 +77,13 @@ Query_str(Query_t *self) {
 
 static PyObject *
 Query_iter(Query_t *self) {
-    ecs_world_t *world = Query_to_World(self);
-    if (!world)
-        return NULL;
-
+    ecs_world_t *world = to_World(self->world);
     ecs_iter_t iter = ecs_query_iter(world, self->query);
     return (PyObject *)Iter_make(self->world, (PyObject *)self, iter);
 }
 
 static Py_ssize_t
 Query_length(Query_t *self) {
-    ecs_world_t *world = Query_to_World(self);
-    if (!world)
-        return -1;
-
     ecs_query_count_t count = ecs_query_count(self->query);
     return count.entities
         ? count.entities
@@ -106,10 +93,6 @@ Query_length(Query_t *self) {
 
 static int
 Query_contains(Query_t *self, Entity_t *other) {
-    ecs_world_t *world = Query_to_World(self);
-    if (!world)
-        return -1;
-
     ecs_entity_t entity = to_Entity(NULL, other);
     if (!entity)
         return -1;
@@ -127,19 +110,11 @@ Query_contains(Query_t *self, Entity_t *other) {
 
 static int
 Query_bool(Query_t *self) {
-    ecs_world_t *world = Query_to_World(self);
-    if (!world)
-        return -1;
-
     return ecs_query_is_true(self->query);
 }
 
 static PyObject*
 Query_G_plan(Query_t *self, void *unused) {
-    ecs_world_t *world = Query_to_World(self);
-    if (!world)
-        return NULL;
-
     char *plan = ecs_query_plan(self->query);
     if (!plan)
         Py_RETURN_NONE;
@@ -151,10 +126,6 @@ Query_G_plan(Query_t *self, void *unused) {
 
 static PyObject *
 Query_G_vars(Query_t *self, void *unused) {
-    ecs_world_t *world = Query_to_World(self);
-    if (!world)
-        return NULL;
-
     PyObject *list = PyList_New(0);
     if (!list)
         return NULL;
@@ -189,9 +160,7 @@ Query_G_vars(Query_t *self, void *unused) {
 
 static PyObject *
 Query_call(Query_t *self, PyObject *args, PyObject *kwargs) {
-    ecs_world_t *world = Query_to_World(self);
-    if (!world)
-        return NULL;
+    ecs_world_t *world = to_World(self->world);
 
     if (PyTuple_Size(args))
         return PyErr_Format(PyExc_TypeError

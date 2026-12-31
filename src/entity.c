@@ -23,7 +23,7 @@ World_has_Entity(World_t *world, Entity_t *entity) {
     return true
         && entity && PyObject_TypeCheck((PyObject *)entity, Entity_type)
         && Py_Is((PyObject *)world, (PyObject *)entity->world)
-        && ecs_is_alive(to_World(world, NULL), entity->entity)
+        && ecs_is_alive(to_World(world), entity->entity)
         ;;
 }
 
@@ -56,16 +56,8 @@ to_Entity(World_t *world, Entity_t *self) {
 
 inline
 static ecs_world_t *
-Entity_to_World(Entity_t *self) {
-    return to_World(self->world, (PyObject *)self);
-}
-
-inline
-static ecs_world_t *
 Entity_inhabits_World(Entity_t *self) {
-    ecs_world_t *world = Entity_to_World(self);
-    if (!world)
-        return NULL;
+    ecs_world_t *world = to_World(self->world);
 
     if (!ecs_is_alive(world, self->entity)) {
         PyErr_Format(PyExc_ReferenceError
@@ -103,20 +95,14 @@ Entity_dealloc(Entity_t *self) {
 
 static PyObject*
 Entity_clear(Entity_t *self, PyObject *unused) {
-    ecs_world_t *world = Entity_to_World(self);
-    if (!world)
-        return NULL;
-
+    ecs_world_t *world = to_World(self->world);
     ecs_clear(world, self->entity);
     return Py_NewRef((PyObject *)self);
 }
 
 static PyObject*
 Entity_delete(Entity_t *self, PyObject *unused) {
-    ecs_world_t *world = Entity_to_World(self);
-    if (!world)
-        return NULL;
-
+    ecs_world_t *world = to_World(self->world);
     ecs_delete(world, self->entity);
     Py_RETURN_NONE;
 }
@@ -156,38 +142,20 @@ Entity_G_version(Entity_t *self, void *unused) {
 
 static PyObject*
 Entity_G_valid(Entity_t *self, void *unused) {
-    ecs_world_t *world = Entity_to_World(self);
-    if (!world)
-        PyErr_Clear();
-
-    return (PyBool_FromLong(true
-        && world
-        && ecs_is_valid(world, self->entity)
-        ));
+    ecs_world_t *world = to_World(self->world);
+    return PyBool_FromLong(ecs_is_valid(world, self->entity));
 }
 
 static PyObject*
 Entity_G_alive(Entity_t *self, void *unused) {
-    ecs_world_t *world = Entity_to_World(self);
-    if (!world)
-        PyErr_Clear();
-
-    return (PyBool_FromLong(true
-        && world
-        && ecs_is_alive(world, self->entity)
-        ));
+    ecs_world_t *world = to_World(self->world);
+    return PyBool_FromLong(ecs_is_alive(world, self->entity));
 }
 
 static PyObject*
 Entity_G_exists(Entity_t *self, void *unused) {
-    ecs_world_t *world = Entity_to_World(self);
-    if (!world)
-        PyErr_Clear();
-
-    return (PyBool_FromLong(true
-        && world
-        && ecs_exists(world, self->entity)
-        ));
+    ecs_world_t *world = to_World(self->world);
+    return PyBool_FromLong(ecs_exists(world, self->entity));
 }
 
 static PyObject*
@@ -607,11 +575,12 @@ Entity_hash(Entity_t *self) {
 
 static PyObject*
 Entity_repr(Entity_t *self) {
-    ecs_world_t *world = to_World(self->world, NULL);
+    ecs_world_t *world = to_World(self->world);
     const char *status = ecs_is_alive(world, self->entity)
         ? "alive"
         : "dead"
         ;
+
     char *str = ecs_entity_str(world, self->entity);
 
     if (!str)
@@ -633,7 +602,7 @@ Entity_repr(Entity_t *self) {
 
 static PyObject*
 Entity_str(Entity_t *self) {
-    ecs_world_t *world = to_World(self->world, NULL);
+    ecs_world_t *world = to_World(self->world);
 
     if (!ecs_is_alive(world, self->entity))
         return PyUnicode_FromFormat("<%T #%llu @ %llu (dead)>"

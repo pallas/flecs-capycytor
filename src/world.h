@@ -8,7 +8,7 @@
 extern PyTypeObject *World_type;
 bool register_World(PyObject *module);
 
-ecs_world_t *to_World(World_t *self, PyObject *other);
+ecs_world_t *to_World(World_t *self);
 int World_lookup_entity(World_t *self, PyObject *key, ecs_entity_t *result);
 
 void World_pin(World_t *self);

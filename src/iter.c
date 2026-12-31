@@ -45,12 +45,6 @@ to_Iter(World_t *world, Iter_t *self) {
     return &self->iter;
 }
 
-inline
-static ecs_world_t*
-Iter_to_World(Iter_t *self) {
-    return to_World(self->world, (PyObject *)self);
-}
-
 Iter_t*
 Iter_make(World_t *world, PyObject *owner, ecs_iter_t iter) {
     Iter_t *self = (Iter_t *)PyType_GenericAlloc(Iter_type, 0);
@@ -96,10 +90,6 @@ Iter_iternext(Iter_t *self) {
     if (!self->owner || !self->world)
         return NULL;
 
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        goto bail;
-
     if (!self->row || self->row >= self->iter.count) {
         if (!self->iter.next || !ecs_iter_next(&self->iter)) {
             Py_CLEAR(self->owner);
@@ -131,10 +121,6 @@ Iter_G_entity(Iter_t *self, void *unused) {
             , "No current result"
             );
 
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        return NULL;
-
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
     return self->iter.count
@@ -149,10 +135,6 @@ Iter_G_ids(Iter_t *self, void *unused) {
         return PyErr_Format(PyExc_ValueError
             , "No current result"
             );
-
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        return NULL;
 
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
@@ -182,10 +164,6 @@ Iter_G_sources(Iter_t *self, void *unused) {
         return PyErr_Format(PyExc_ValueError
             , "No current result"
             );
-
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        return NULL;
 
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
@@ -233,10 +211,6 @@ Iter_subscript(Iter_t *self, PyObject *key) {
         return PyErr_Format(PyExc_ValueError
             , "No current result"
             );
-
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        return NULL;
 
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
@@ -326,10 +300,6 @@ Iter_batch(Iter_t *self, PyObject *callee) {
         return PyErr_Format(PyExc_ValueError
             , "No current result"
             );
-
-    ecs_world_t *world = Iter_to_World(self);
-    if (!world)
-        goto bail;
 
     if (!PyCallable_Check(callee))
         return PyErr_Format(PyExc_TypeError
