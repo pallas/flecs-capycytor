@@ -161,19 +161,15 @@ Entity_G_enabled(Entity_t *self, void *unused) {
     if (!world)
         return NULL;
 
-    return (PyBool_FromLong(true
-        && ecs_is_alive(world, self->entity)
-        && !ecs_has_id(world, self->entity, EcsDisabled)
-        ));
+    return PyBool_FromLong(!ecs_has_id(world, self->entity, EcsDisabled));
 }
 
 static int
 Entity_S_enabled(Entity_t *self, PyObject *value, void *unused) {
     if (!value) {
         PyErr_Format(PyExc_TypeError
-            , "Cannot delete `enabled` from %R in %R"
+            , "Cannot delete `enabled` from %R"
             , (PyObject *)self
-            , self->world
             );
         return -1;
     }
