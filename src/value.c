@@ -36,7 +36,6 @@ Value_make(Entity_t *relation, uint32_t value) {
 
 static void
 Value_dealloc(Value_t *self) {
-    assert(PyObject_TypeCheck((PyObject *)self, Value_type));
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
 

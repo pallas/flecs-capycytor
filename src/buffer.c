@@ -119,7 +119,6 @@ Buffer_make_sparse(World_t *world,
 
 static void
 Buffer_dealloc(Buffer_t *self) {
-    assert(PyObject_TypeCheck((PyObject *)self, Buffer_type));
     assert(!self->exports);
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);

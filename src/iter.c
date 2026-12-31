@@ -87,7 +87,6 @@ Iter_reset(Iter_t *self) {
 
 static void
 Iter_dealloc(Iter_t *self) {
-    assert(PyObject_TypeCheck((PyObject *)self, Iter_type));
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
 

@@ -35,7 +35,6 @@ Context_make(PyObject *object, PyObject *args, PyCFunction enter, PyCFunction ex
 
 static void
 Context_dealloc(Context_t *self) {
-    assert(PyObject_TypeCheck((PyObject *)self, Context_type));
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
 

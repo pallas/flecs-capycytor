@@ -68,7 +68,6 @@ Query_make(World_t *world, ecs_query_t *query) {
 
 static void
 Query_dealloc(Query_t *self) {
-    assert(PyObject_TypeCheck((PyObject *)self, Query_type));
     PyTypeObject *type = Py_TYPE((PyObject *)self);
     freefunc release = (freefunc)PyType_GetSlot(type, Py_tp_free);
 
