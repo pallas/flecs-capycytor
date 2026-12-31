@@ -88,7 +88,7 @@ Iter_iternext(Iter_t *self) {
 
     if (!self->row || self->row >= self->iter.count) {
         if (!self->iter.next || !ecs_iter_next(&self->iter)) {
-            Py_CLEAR(self->owner);
+            Py_CLEAR(self->owner); /* already fini */
             Iter_reset(self);
             return NULL;
         }
@@ -333,9 +333,10 @@ Iter_batch(Iter_t *self, PyObject *callee) {
         Py_DECREF(result);
     }
 
-    Py_CLEAR(self->owner);
+    Py_CLEAR(self->owner); /* already fini */
     Iter_reset(self);
     Py_RETURN_NONE;
+
 bail:
     Iter_reset(self);
     return NULL;
