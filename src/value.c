@@ -19,14 +19,8 @@ typedef struct Value_t {
 Value_t *
 Value_make(Entity_t *relation, uint32_t value) {
     Value_t *self = (Value_t *)PyType_GenericAlloc(Value_type, 0);
-    if (!self) {
-        PyErr_Format(PyExc_RuntimeError
-            , "Failed to initialize %N in %R"
-            , Value_type
-            , relation
-            );
+    if (!self)
         return NULL;
-    }
 
     self->relation = (Entity_t *)Py_NewRef((PyObject *)relation);
     self->value = value;

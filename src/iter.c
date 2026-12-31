@@ -54,14 +54,8 @@ Iter_to_World(Iter_t *self) {
 Iter_t*
 Iter_make(World_t *world, PyObject *owner, ecs_iter_t iter) {
     Iter_t *self = (Iter_t *)PyType_GenericAlloc(Iter_type, 0);
-    if (!self) {
-        PyErr_Format(PyExc_RuntimeError
-            , "Failed to initialize %N in %R"
-            , Iter_type
-            , world
-            );
+    if (!self)
         return NULL;
-    }
 
     self->world = (World_t *)Py_NewRef((PyObject *)world);
     self->owner = iter.next ? Py_NewRef(owner) : NULL;

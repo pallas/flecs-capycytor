@@ -16,14 +16,8 @@ typedef struct Context_t {
 PyObject*
 Context_make(PyObject *object, PyObject *args, PyCFunction enter, PyCFunction exit) {
     Context_t *self = (Context_t *)PyType_GenericAlloc(Context_type, 0);
-    if (!self) {
-        PyErr_Format(PyExc_RuntimeError
-            , "Failed to initialize %N[%T]"
-            , Context_type
-            , object
-            );
+    if (!self)
         return NULL;
-    }
 
     self->object = Py_XNewRef(object);
     self->args = Py_XNewRef(args);

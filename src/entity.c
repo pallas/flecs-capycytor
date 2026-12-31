@@ -83,14 +83,8 @@ Entity_inhabits_World(Entity_t *self) {
 Entity_t*
 Entity_make(World_t *world, ecs_entity_t entity) {
     Entity_t *self = (Entity_t *)PyType_GenericAlloc(Entity_type, 0);
-    if (!self) {
-        PyErr_Format(PyExc_RuntimeError
-            , "Failed to initialize %N in %R"
-            , Entity_type
-            , world
-            );
+    if (!self)
         return NULL;
-    }
 
     self->world = (World_t *)Py_NewRef((PyObject *)world);
     self->entity = entity;

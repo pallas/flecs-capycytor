@@ -51,14 +51,8 @@ Query_to_World(Query_t *self) {
 Query_t*
 Query_make(World_t *world, ecs_query_t *query) {
     Query_t *self = (Query_t *)PyType_GenericAlloc(Query_type, 0);
-    if (!self) {
-        PyErr_Format(PyExc_RuntimeError
-            , "Failed to initialize %N in %R"
-            , Query_type
-            , world
-            );
+    if (!self)
         return NULL;
-    }
 
     self->world = (World_t *)Py_NewRef((PyObject *)world);
     self->query = query;
