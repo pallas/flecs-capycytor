@@ -347,29 +347,20 @@ Entity_G_parent(Entity_t *self, void *closure) {
 }
 
 static bool
-Entity_name_collision(ecs_world_t *world, Entity_t *self, Entity_t *at) {
-    const char *name = ecs_get_name(world, self->entity);
+Entity_name_collision(ecs_world_t *world, ecs_entity_t entity, ecs_entity_t parent) {
+    const char *name = ecs_get_name(world, entity);
     if (!name)
         return false;
 
-    ecs_entity_t other = ecs_lookup_child(world, at ? at->entity : 0, name);
-    if (!other || other == self->entity)
+    ecs_entity_t other = ecs_lookup_child(world, parent, name);
+    if (!other || other == entity)
         return false;
 
-    char *path = ecs_get_path(world, other);
-    PyErr_Format(PyExc_ValueError
-        , "Cannot reparent %R to %R, name collision with %s in %R"
-        , self
-        , at
-        , path ? path : name
-        , self->world
-        );
-    ecs_os_free(path);
     return true;
 }
 
 static int
-Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
+Entity_S_parent(Entity_t *self, PyObject *value, void *closure) {
     if (!World_mutable(self->world))
         return -1;
 
@@ -379,9 +370,14 @@ Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
 
     bool uses_parent = ecs_owns_id(world, self->entity, ecs_id(EcsParent));
 
-    if (!value || Py_IsNone((PyObject *)value)) {
-        if (Entity_name_collision(world, self, NULL))
+    if (!value || Py_IsNone(value)) {
+        if (Entity_name_collision(world, self->entity, 0)) {
+            PyErr_Format(PyExc_ValueError
+                , "Cannot reparent %R to root due to name collision"
+                , (PyObject *)self
+                );
             return -1;
+        }
 
         if (uses_parent)
             ecs_remove(world, self->entity, EcsParent);
@@ -390,28 +386,45 @@ Entity_S_parent(Entity_t *self, Entity_t *value, void *closure) {
 
         return 0;
     } else {
-        ecs_entity_t parent = to_Entity(self->world, value);
+        ecs_entity_t parent;
+        switch (World_lookup_entity(self->world, value, &parent)) {
+        case 0: fc_key_error(value); /* fallthrough */
+        case -1: return -1;
+        default: Py_UNREACHABLE();
+        case 1: break;
+        }
         if (!parent)
-            return -1;
+            parent = to_Entity(NULL, (Entity_t *)value);
 
-        if (Entity_name_collision(world, self, value))
+        if (Entity_name_collision(world, self->entity, parent)) {
+            ecs_strbuf_t buf = {0};
+            ecs_get_path_buf(world, parent, &buf);
+            PyErr_Format(PyExc_ValueError
+                , "Cannot reparent %R to %.*s due to name collision"
+                , (PyObject *)self
+                , (int)buf.length, buf.content
+                );
+            ecs_strbuf_reset(&buf);
             return -1;
+        }
 
-        for (ecs_entity_t i = value->entity ; i ; i = ecs_get_parent(world, i))
+        for (ecs_entity_t i = parent ; i ; i = ecs_get_parent(world, i))
             if (i == self->entity) {
+                ecs_strbuf_t buf = {0};
+                ecs_get_path_buf(world, parent, &buf);
                 PyErr_Format(PyExc_ValueError
-                    , "%R is an ancestor of %R in %R"
-                    , self
-                    , value
-                    , self->world
+                    , "%R is an ancestor of %.*s"
+                    , (PyObject *)self
+                    , (int)buf.length, buf.content
                     );
+                ecs_strbuf_reset(&buf);
                 return -1;
             }
 
         if (uses_parent)
             ecs_set(world, self->entity, EcsParent, { .value = parent });
         else
-            ecs_add_pair(world, self->entity, EcsChildOf, value->entity);
+            ecs_add_pair(world, self->entity, EcsChildOf, parent);
 
         return 0;
     }

@@ -158,6 +158,12 @@ def test_reparent_collision(entities):
     with pytest.raises(ValueError):
         d_b.parent = a
 
+    with pytest.raises(ValueError):
+        d_b.parent = a.name
+
+    with pytest.raises(ValueError):
+        d_b.parent = a.id
+
     assert a_b.parent == a
     assert a_b.path == "a.b"
 

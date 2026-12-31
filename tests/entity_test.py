@@ -143,7 +143,7 @@ def test_cross_world_parenting(world, other):
     e = world.entity()
     f = other.entity()
 
-    with pytest.raises(ValueError):
+    with pytest.raises(KeyError):
         e.parent = f
 
     assert e.parent is None
