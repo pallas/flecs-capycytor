@@ -839,7 +839,7 @@ Entity_values(Entity_t *self, PyObject *value) {
 
     ecs_entity_t relation;
     switch (World_lookup_entity(self->world, value, &relation)) {
-    case 0: PyErr_SetObject(PyExc_KeyError, value); /* fallthrough */
+    case 0: return fc_key_error(value);
     case -1: return NULL;
     default: Py_UNREACHABLE();
     case 1: break;

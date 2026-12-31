@@ -217,13 +217,13 @@ Query_call(Query_t *self, PyObject *args, PyObject *kwargs) {
 
         int32_t var = ecs_query_find_var(self->query, name);
         if (var < 0 || *name == '_') {
-            PyErr_SetObject(PyExc_KeyError, key);
+            fc_key_error(key);
             goto bail;
         }
 
         ecs_id_t val;
         switch (World_lookup_entity(self->world, value, &val)) {
-        case 0: PyErr_SetObject(PyExc_KeyError, value); /* fallthrough */
+        case 0: fc_key_error(value); /* fallthrough */
         case -1: goto bail;
         default: Py_UNREACHABLE();
         case 1: break;
