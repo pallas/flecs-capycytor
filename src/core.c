@@ -58,15 +58,16 @@ PyInit__core(void) {
     if ((module
     && register_Version(module)
     && register_OsApi(module) // must be first
-
     && register_Log(module)
+
     && register_Buffer(module)
     && register_Context(module)
-    && register_World(module)
     && register_Entity(module)
-    && register_Query(module)
     && register_Iter(module)
+    && register_Query(module)
     && register_Value(module)
+    && register_World(module)
+
     )) return module;
 
     Py_CLEAR(module);
