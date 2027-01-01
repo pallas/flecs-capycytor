@@ -1095,6 +1095,53 @@ World_delete_with(World_t *self, PyObject *value) {
     Py_RETURN_NONE;
 }
 
+static PyObject *
+World_tags(World_t *self, PyObject *args) {
+    Py_ssize_t count = PyTuple_Size(args);
+
+    for (Py_ssize_t i = 0; i < count; i++) {
+        PyObject *item = PyObject_Str(PyTuple_GetItem(args, i));
+        if (!item || !fc_as_utf8(item))
+            return NULL;
+    }
+
+    ecs_world_t *world = self->pins
+        ? ecs_get_stage(self->world, 0)
+        : self->world
+        ;
+
+    PyObject *tuple = PyTuple_New(count);
+    if (!tuple)
+        return NULL;
+
+    for (Py_ssize_t i = 0; i < count; i++) {
+        const char *name = fc_as_utf8(PyTuple_GetItem(args, i));
+
+        ecs_entity_t entity = ecs_entity_init(world, &(ecs_entity_desc_t){
+            .name = name,
+            .use_low_id = true,
+        });
+
+        if (!entity) {
+            PyErr_Format(PyExc_RuntimeError
+                , "Failed to initialize tag %s in %R"
+                , name
+                , (PyObject *)self
+                );
+            Py_CLEAR(tuple);
+            return NULL;
+        }
+
+        Entity_t *item = Entity_make(self, entity);
+        if (!item || PyTuple_SetItem(tuple, i, (PyObject *)item) < 0) {
+            Py_CLEAR(tuple);
+            return NULL;
+        }
+    }
+
+    return tuple;
+}
+
 static PyMethodDef World_methods[] = {
     { "__enter__", (PyCFunction)World_enter, METH_NOARGS },
     { "__exit__", (PyCFunction)World_exit, METH_VARARGS },
@@ -1104,6 +1151,7 @@ static PyMethodDef World_methods[] = {
     { "query", (PyCFunction)World_query, METH_O },
     { "readonly", (PyCFunction)World_readonly, METH_NOARGS },
     { "remove_all", (PyCFunction)World_remove_all, METH_O },
+    { "tags", (PyCFunction)World_tags, METH_VARARGS },
     { NULL },
 };
 
