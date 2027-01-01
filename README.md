@@ -52,18 +52,20 @@ This project...
 
 ## Status
 
-*v0.2.0* supports...
+*v0.2.x* supports...
 - World creation & management
 - Entity creation, lookup, & lifecycle
 - Entity identifiers, names, aliases, & symbols
 - Entity hierarchies & scopes
 - Queries & independent iterators
-
-Coming soon...
 - Tags & relationship pairs
 - Components & component storage
-- Systems & observers
 - NumPy interoperability via the Python buffer protocol
+
+Coming soon...
+- Systems & observers
+- Bulk entity creation
+- Add-ons
 
 ## Extra
 
