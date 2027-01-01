@@ -28,4 +28,8 @@ def entities(world):
 
     return make
 
+@pytest.fixture
+def query_all(world):
+    return world.query("_")
+
 #

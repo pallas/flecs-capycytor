@@ -173,18 +173,29 @@ def test_query_binding_independence(world, entities):
     with pytest.raises(StopIteration):
         next(i)
 
-@pytest.mark.parametrize("operand", (
-    lambda _: None,
-    lambda _: -1,
-    lambda _: "foo",
-    lambda world: world,
-    lambda world: world.entity().id,
-))
-def test_bad_operand(world, operand):
-    q = world.query("_")
-    x = operand(world)
+
+def test_contains_none(world, query_all):
     with pytest.raises(TypeError):
-        x in q
+        None in query_all
+
+
+def test_contains_negative(world, query_all):
+    with pytest.raises(ValueError):
+        -1 in query_all
+
+
+def test_contains_string(world, query_all):
+    assert "foo" not in query_all
+
+
+def test_contains_world(world, query_all):
+    with pytest.raises(TypeError):
+        world in query_all
+
+
+def test_contains_id(world, query_all):
+    assert world.entity().id in query_all
+
 
 @pytest.mark.parametrize("query,vars", {
     "(r, $x), (s, $y)": { "x", "y" },

@@ -92,13 +92,17 @@ Query_length(Query_t *self) {
 }
 
 static int
-Query_contains(Query_t *self, Entity_t *other) {
-    ecs_entity_t entity = to_Entity(NULL, other);
-    if (!entity)
-        return -1;
+Query_contains(Query_t *self, PyObject *value) {
+    ecs_entity_t entity;
+    switch (World_lookup_entity(self->world, value, &entity)) {
+    case 0: return 0;
+    case -1: return -1;
+    default: Py_UNREACHABLE();
+    case 1: break;
+    }
 
-    if (!World_has_Entity(self->world, other))
-        return 0;
+    if (!entity)
+        entity = to_Entity(NULL, (Entity_t *)value);
 
     ecs_iter_t iter;
     if (!ecs_query_has(self->query, entity, &iter))
