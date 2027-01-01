@@ -22,6 +22,7 @@ typedef struct World_t {
 
     ecs_entity_t module;
     ecs_entity_t format, format_string;
+    ecs_entity_t prefer_childof;
 } World_t;
 
 ecs_world_t *
@@ -79,6 +80,12 @@ World_format_string(const World_t *self, ecs_id_t id) {
     );
 
     return value ? *value : NULL;
+}
+
+bool
+World_prefer_childof(const World_t *self, ecs_entity_t entity) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+    return ecs_owns_id(self->world, entity, self->prefer_childof);
 }
 
 ecs_id_t
@@ -308,6 +315,44 @@ ID_make(World_t *self, ecs_id_t id) {
     return object;
 }
 
+static void
+World_add_PreferChildOf(ecs_iter_t *it) {
+    const EcsParent *parents = ecs_table_get(
+        it->world,
+        it->table,
+        EcsParent,
+        it->offset
+    );
+    if (!parents)
+        return;
+
+    for (int32_t i = 0 ; i < it->count ; ++i) {
+        ecs_entity_t entity = it->entities[i];
+        ecs_entity_t parent = parents[i].value;
+        if (parent)
+            ecs_add_pair(it->stage, entity, EcsChildOf, parents[i].value);
+    }
+}
+
+static void
+World_remove_PreferChildOf(ecs_iter_t *it) {
+    if (ecs_world_get_flags(it->world) & EcsWorldFini)
+        return;
+
+    ecs_table_t *next = it->other_table;
+    if (!next)
+        return;
+
+    ecs_entity_t parent = ecs_table_get_target(it->world, next, EcsChildOf, 0);
+    if (!parent)
+        return;
+
+    for (int32_t i = 0; i < it->count; ++i) {
+        ecs_entity_t entity = it->entities[i];
+        ecs_set(it->stage, entity, EcsParent, { .value = parent });
+    }
+}
+
 static PyObject*
 World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
     World_t *self = (World_t *)PyType_GenericAlloc(World_type, 0);
@@ -337,6 +382,31 @@ World_new(PyTypeObject *type, PyObject *args, PyObject *kwargs) {
         goto bail;
 
     self->format_string = ecs_pair(self->format, ecs_id(ecs_string_t));
+
+    self->prefer_childof = ecs_entity(self->world, {
+        .name = "PreferChildOf",
+        .parent = self->module
+    });
+    if (!self->prefer_childof)
+        goto bail;
+
+    ecs_observer(self->world, {
+        .query.terms = {{
+            .id = self->prefer_childof,
+            .src.id = EcsSelf,
+        }},
+        .events = { EcsOnAdd },
+        .callback = World_add_PreferChildOf,
+    });
+
+    ecs_observer(self->world, {
+        .query.terms = {{
+            .id = self->prefer_childof,
+            .src.id = EcsSelf,
+        }},
+        .events = { EcsOnRemove },
+        .callback = World_remove_PreferChildOf,
+    });
 
     return (PyObject *)self;
 
@@ -714,10 +784,15 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
     if (!enabled)
         ecs_enable(self->world, entity, false);
 
-    if (parent && !opts.parent)
-        ecs_add_pair(self->world, entity, EcsChildOf, parent);
-    else if (parent && opts.parent)
+    if (opts.childof) /* childof explicitly requested, even if None */
+        ecs_add_id(self->world, entity, self->prefer_childof);
+    else if (parent && !opts.parent) /* childof not requested, but scope */
+        ecs_add_id(self->world, entity, self->prefer_childof);
+
+    if (parent && opts.parent) /* parent explicitly requested */
         ecs_set(self->world, entity, EcsParent, { .value = parent });
+    else if (parent && !opts.parent) /* childof requested or scope */
+        ecs_add_pair(self->world, entity, EcsChildOf, parent);
 
     if (name)
         ecs_set_name(self->world, entity, name);

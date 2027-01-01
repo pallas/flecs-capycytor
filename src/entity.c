@@ -322,8 +322,6 @@ Entity_S_parent(Entity_t *self, PyObject *value, void *unused) {
     if (!world)
         return -1;
 
-    bool uses_parent = ecs_owns_id(world, self->entity, ecs_id(EcsParent));
-
     if (!value || Py_IsNone(value)) {
         if (Entity_name_collision(world, self->entity, 0)) {
             PyErr_Format(PyExc_ValueError
@@ -333,10 +331,8 @@ Entity_S_parent(Entity_t *self, PyObject *value, void *unused) {
             return -1;
         }
 
-        if (uses_parent)
-            ecs_remove(world, self->entity, EcsParent);
-        else
-            ecs_remove_pair(world, self->entity, EcsChildOf, EcsWildcard);
+        ecs_remove_pair(world, self->entity, EcsChildOf, EcsWildcard);
+        ecs_remove(world, self->entity, EcsParent);
 
         return 0;
     } else {
@@ -375,10 +371,10 @@ Entity_S_parent(Entity_t *self, PyObject *value, void *unused) {
                 return -1;
             }
 
-        if (uses_parent)
-            ecs_set(world, self->entity, EcsParent, { .value = parent });
-        else
+        if (World_prefer_childof(self->world, self->entity))
             ecs_add_pair(world, self->entity, EcsChildOf, parent);
+        else
+            ecs_set(world, self->entity, EcsParent, { .value = parent });
 
         return 0;
     }

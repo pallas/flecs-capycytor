@@ -261,4 +261,64 @@ def test_parenting(world):
     with pytest.raises(ValueError):
         world.entity("b", parent=a)
 
+
+def test_parent_entity(world):
+    parent = world.entity("parent")
+    child = world.entity("child", parent=parent);
+
+    assert child.parent == parent
+    assert not child.own("capycytor.PreferChildOf")
+    assert (world["flecs.core.ChildOf"], parent) not in child.type
+    assert child.own("flecs.core.Parent")
+
+    child.parent = other = world.entity("other")
+    assert not child.own("capycytor.PreferChildOf")
+    assert (world["flecs.core.ChildOf"], other) not in child.type
+    assert child.own("flecs.core.Parent")
+
+
+def test_childof_entity(world):
+    parent = world.entity("parent")
+    child = world.entity("child", childof=parent);
+
+    assert child.parent == parent
+    assert child.own("capycytor.PreferChildOf")
+    assert (world["flecs.core.ChildOf"], parent) in child.type
+    assert not child.own("flecs.core.Parent")
+
+    child.parent = other = world.entity("other")
+    assert child.own("capycytor.PreferChildOf")
+    assert (world["flecs.core.ChildOf"], other) in child.type
+    assert not child.own("flecs.core.Parent")
+
+
+def test_childof_preference_toggle(world, entities):
+    parent = world["flecs.core.Parent"]
+    childof = world["flecs.core.ChildOf"]
+
+    prefer_childof = world["capycytor.PreferChildOf"]
+
+
+    xs = a, a_b = entities("a", "a.b")
+
+    assert a.parent is None
+    assert not a.own(prefer_childof)
+
+    assert a_b.parent == a
+    assert not a_b.own(prefer_childof)
+    assert a_b.own(parent)
+    assert (childof, a) not in a_b.type
+
+    a_b.add(prefer_childof)
+    assert a_b.parent == a
+    assert a_b.own(prefer_childof)
+    assert not a_b.own(parent)
+    assert (childof, a) in a_b.type
+
+    a_b.sub(prefer_childof)
+    assert a_b.parent == a
+    assert not a_b.own(prefer_childof)
+    assert a_b.own(parent)
+    assert (childof, a) not in a_b.type
+
 #

@@ -29,5 +29,6 @@ ecs_entity_t World_entity_by_name(World_t *self, PyObject *value);
 ecs_entity_t World_entity_by_index(World_t *self, PyObject *value);
 
 const char *World_format_string(const World_t *self, ecs_id_t id);
+bool World_prefer_childof(const World_t *self, ecs_entity_t entity);
 
 #endif//FC_WORLD_H
