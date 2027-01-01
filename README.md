@@ -77,5 +77,6 @@ License:
 * `src/` [MIT](https://opensource.org/licenses/MIT)
 * `tests/` [0BSD](https://opensource.org/license/0BSD)
 * `scripts/` [0BSD](https://opensource.org/license/0BSD)
+* `examples/` [MIT](https://opensource.org/licenses/MIT) AND [0BSD](https://opensource.org/license/0BSD)
 * `vendor/flecs/` [MIT](https://opensource.org/licenses/MIT)
 * `vendor/pythoncapi_compat/` [0BSD](https://opensource.org/license/0BSD)
