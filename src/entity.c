@@ -6,6 +6,7 @@
 #include <assert.h>
 
 #include "iter.h"
+#include "pair.h"
 #include "value.h"
 #include "world.h"
 #include "x-flecs.h"
@@ -766,6 +767,30 @@ bail:
 }
 
 static PyObject *
+Entity_pair(Entity_t *self, PyObject *value) {
+    ecs_world_t *world = Entity_inhabits_World(self);
+    if (!world)
+        return NULL;
+
+    ecs_entity_t target;
+    switch (World_lookup_entity(self->world, value, &target)) {
+    case 0: return fc_key_error(value);
+    case -1: return NULL;
+    default: Py_UNREACHABLE();
+    case 1: break;
+    }
+
+    if (!target)
+        return (PyObject *)Pair_make(self, (Entity_t *)value);
+
+    Entity_t *other = Entity_make(self->world, target);
+    if (!other)
+        return NULL;
+
+    return (PyObject *)Pair_make(self, other);
+}
+
+static PyObject *
 Entity_value(Entity_t *self, PyObject *arg) {
     uint32_t value;
     if (PyLong_AsUInt32(arg, &value) < 0)
@@ -833,6 +858,7 @@ static PyMethodDef Entity_methods[] = {
     { "get", (PyCFunction)Entity_get, METH_O },
     { "has", (PyCFunction)Entity_has, METH_O },
     { "own", (PyCFunction)Entity_own, METH_O },
+    { "pair", (PyCFunction)Entity_pair, METH_O },
     { "set", (PyCFunction)Entity_set, METH_VARARGS },
     { "sub", (PyCFunction)Entity_sub, METH_O },
     { "value", (PyCFunction)Entity_value, METH_O },

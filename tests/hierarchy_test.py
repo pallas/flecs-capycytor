@@ -262,33 +262,33 @@ def test_parenting(world):
         world.entity("b", parent=a)
 
 
-def test_parent_entity(world):
+def test_parent_entity(world, childof):
     parent = world.entity("parent")
     child = world.entity("child", parent=parent);
 
     assert child.parent == parent
     assert not child.own("capycytor.PreferChildOf")
-    assert (world["flecs.core.ChildOf"], parent) not in child.type
+    assert childof(parent) not in child.type
     assert child.own("flecs.core.Parent")
 
     child.parent = other = world.entity("other")
     assert not child.own("capycytor.PreferChildOf")
-    assert (world["flecs.core.ChildOf"], other) not in child.type
+    assert childof(other) not in child.type
     assert child.own("flecs.core.Parent")
 
 
-def test_childof_entity(world):
+def test_childof_entity(world, childof):
     parent = world.entity("parent")
     child = world.entity("child", childof=parent);
 
     assert child.parent == parent
     assert child.own("capycytor.PreferChildOf")
-    assert (world["flecs.core.ChildOf"], parent) in child.type
+    assert childof(parent) in child.type
     assert not child.own("flecs.core.Parent")
 
     child.parent = other = world.entity("other")
     assert child.own("capycytor.PreferChildOf")
-    assert (world["flecs.core.ChildOf"], other) in child.type
+    assert childof(other) in child.type
     assert not child.own("flecs.core.Parent")
 
 
@@ -307,13 +307,13 @@ def test_childof_preference_toggle(world, entities):
     assert a_b.parent == a
     assert not a_b.own(prefer_childof)
     assert a_b.own(parent)
-    assert (childof, a) not in a_b.type
+    assert childof.pair(a) not in a_b.type
 
     a_b.add(prefer_childof)
     assert a_b.parent == a
     assert a_b.own(prefer_childof)
     assert not a_b.own(parent)
-    assert (childof, a) in a_b.type
+    assert childof.pair(a) in a_b.type
 
     a_b.sub(prefer_childof)
     assert a_b.parent == a

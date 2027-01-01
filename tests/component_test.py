@@ -6,7 +6,7 @@ import pytest
 @pytest.mark.parametrize("as_iterable", (list, tuple, iter))
 def test_components_accepts_iterables(world, entities, as_iterable):
     tag, rel, tar = entities("Tag", "Relation", "Target")
-    pair = (rel, tar)
+    pair = rel.pair(tar)
     e = world.entity(components=as_iterable(("Tag", pair)))
 
     assert e.type == { tag, pair }

@@ -23,7 +23,7 @@ typedef struct ecs_query_desc_t ecs_query_desc_t;
 typedef struct Query_t Query_t;
 
 typedef struct Buffer_t Buffer_t;
-
+typedef struct Pair_t Pair_t;
 typedef struct Value_t Value_t;
 
 #endif//FC_TYPES_H

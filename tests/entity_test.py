@@ -276,9 +276,9 @@ def test_entity_type(world, entities):
     assert e.type == initial | { t }
 
     e.add((r, t))
-    assert e.type == initial | { t, (r,t) }
+    assert e.type == initial | { t, r.pair(t) }
 
     e.sub(t)
-    assert e.type == initial | { (r,t) }
+    assert e.type == initial | { r.pair(t) }
 
 #

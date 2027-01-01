@@ -32,4 +32,9 @@ def entities(world):
 def query_all(world):
     return world.query("_")
 
+@pytest.fixture
+def childof(world):
+    tag = world["flecs.core.ChildOf"]
+    return lambda e : tag.pair(e)
+
 #

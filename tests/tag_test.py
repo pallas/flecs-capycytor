@@ -233,7 +233,7 @@ def test_literal_value(world, entities, literal):
 def test_value_and_entity_coexistence(world, entities):
     tag, target, foo = entities("tag", "target", "foo")
 
-    entity_pair = (tag, target)
+    entity_pair = tag.pair(target)
     value_pair = tag.value(target.id)
 
     initial = foo.type

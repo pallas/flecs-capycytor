@@ -31,9 +31,9 @@ def test_iter_ids(world, entities):
 
     it = iter(world.query("(r, *)"))
     assert { (e, it.ids) for e in it } == {
-        (a, ((r,s),)),
-        (a, ((r,t),)),
-        (b, ((r,s),)),
+        (a, (r.pair(s),)),
+        (a, (r.pair(t),)),
+        (b, (r.pair(s),)),
     }
 
 
@@ -189,7 +189,7 @@ def test_iter_anātman(world, entities):
     for e in it:
         assert e is None
         assert it.entity is None
-        assert it.ids == ((r,it["y"]),)
+        assert it.ids == (r.pair(it["y"]),)
         assert it.sources == (it["x"],)
         seen.add((it["x"], it["y"]))
         with pytest.raises(KeyError):

@@ -9,6 +9,7 @@
 #include "context.h"
 #include "entity.h"
 #include "iter.h"
+#include "pair.h"
 #include "query.h"
 #include "value.h"
 #include "x-flecs.h"
@@ -235,6 +236,9 @@ to_ID(World_t *self, PyObject *value) {
     if (PyObject_TypeCheck(value, Value_type))
         return to_Value(self, (Value_t*)value);
 
+    if (PyObject_TypeCheck(value, Pair_type))
+        return to_Pair(self, (Pair_t*)value);
+
     if (!PyTuple_Check(value))
         return World_id_basic(self, value);
 
@@ -309,10 +313,10 @@ ID_make(World_t *self, ecs_id_t id) {
         return NULL;
     }
 
-    PyObject *object = PyTuple_Pack(2, (PyObject *)relation, (PyObject *)target);
+    Pair_t *pair = Pair_make(relation, target);
     Py_DECREF(relation);
     Py_DECREF(target);
-    return object;
+    return (PyObject *)pair;
 }
 
 static void

@@ -10,6 +10,7 @@
 #include "iter.h"
 #include "log.h"
 #include "os_api.h"
+#include "pair.h"
 #include "query.h"
 #include "value.h"
 #include "world.h"
@@ -64,6 +65,7 @@ PyInit__core(void) {
     && register_Context(module)
     && register_Entity(module)
     && register_Iter(module)
+    && register_Pair(module)
     && register_Query(module)
     && register_Value(module)
     && register_World(module)
