@@ -20,8 +20,9 @@ typedef struct Entity_t {
 
 bool
 World_has_Entity(World_t *world, Entity_t *entity) {
+    assert(PyObject_TypeCheck((PyObject *)world, World_type));
+    assert(PyObject_TypeCheck((PyObject *)entity, Entity_type));
     return true
-        && entity && PyObject_TypeCheck((PyObject *)entity, Entity_type)
         && Py_Is((PyObject *)world, (PyObject *)entity->world)
         && ecs_is_alive(to_World(world), entity->entity)
         ;;
@@ -29,14 +30,8 @@ World_has_Entity(World_t *world, Entity_t *entity) {
 
 ecs_entity_t
 to_Entity(World_t *world, Entity_t *self) {
-    if (!self || !PyObject_TypeCheck((PyObject *)self, Entity_type)) {
-        PyErr_Format(PyExc_TypeError
-            , "Expected %N, got %R"
-            , Entity_type
-            , (PyObject *)self
-            );
-        return 0;
-    }
+    assert(!world || PyObject_TypeCheck((PyObject *)world, World_type));
+    assert(PyObject_TypeCheck((PyObject *)self, Entity_type));
 
     if (!world)
         return self->entity;
@@ -73,6 +68,8 @@ Entity_inhabits_World(Entity_t *self) {
 
 Entity_t*
 Entity_make(World_t *world, ecs_entity_t entity) {
+    assert(PyObject_TypeCheck((PyObject *)world, World_type));
+
     Entity_t *self = (Entity_t *)PyType_GenericAlloc(Entity_type, 0);
     if (!self)
         return NULL;
@@ -484,8 +481,9 @@ Entity_G_type(Entity_t *self, void *unused) {
 
 static PyObject*
 Entity_richcompare(Entity_t *l, Entity_t *r, int op) {
+    assert(PyObject_TypeCheck((PyObject *)l, Entity_type));
     if ((false
-        || !PyObject_TypeCheck((PyObject *)l, Entity_type)
+        /* || !PyObject_TypeCheck((PyObject *)l, Entity_type) */
         || !PyObject_TypeCheck((PyObject *)r, Entity_type)
         )) Py_RETURN_NOTIMPLEMENTED;
 

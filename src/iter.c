@@ -23,20 +23,14 @@ typedef struct Iter_t {
 
 ecs_iter_t *
 to_Iter(World_t *world, Iter_t *self) {
-    if (!self || !PyObject_TypeCheck((PyObject *)self, Iter_type)) {
-        PyErr_Format(PyExc_TypeError
-            , "Expected %N, got %R"
-            , Iter_type
-            , (PyObject *)self
-            );
-        return NULL;
-    }
+    assert(!world || PyObject_TypeCheck((PyObject *)world, World_type));
+    assert(PyObject_TypeCheck((PyObject *)self, Iter_type));
 
     if (world && !Py_Is((PyObject *)world, (PyObject *)self->world)) {
         PyErr_Format(PyExc_ValueError
             , "%R is in %R, not %R"
             , (PyObject *)self
-            , self->world
+            , (PyObject *)self->world
             , (PyObject *)world
             );
         return NULL;
@@ -47,6 +41,8 @@ to_Iter(World_t *world, Iter_t *self) {
 
 Iter_t*
 Iter_make(World_t *world, PyObject *owner, ecs_iter_t iter) {
+    assert(PyObject_TypeCheck((PyObject *)world, World_type));
+
     Iter_t *self = (Iter_t *)PyType_GenericAlloc(Iter_type, 0);
     if (!self)
         return NULL;

@@ -26,15 +26,7 @@ typedef struct World_t {
 
 ecs_world_t *
 to_World(World_t *self) {
-    if (!PyObject_TypeCheck((PyObject *)self, World_type)) {
-        PyErr_Format(PyExc_TypeError
-            , "Expected %N, got %R"
-            , World_type
-            , (PyObject *)self
-            );
-        return NULL;
-    }
-
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
     return self->pins
         ? ecs_get_stage(self->world, 0)
         : self->world
@@ -43,6 +35,8 @@ to_World(World_t *self) {
 
 bool
 World_get_pair(World_t *self, ecs_id_t id, ecs_entity_t *first, ecs_entity_t *second) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     if (!ecs_id_is_pair(id)) {
         PyErr_Format(PyExc_ValueError
             , "Non-pair ID %llu"
@@ -72,6 +66,8 @@ World_get_pair(World_t *self, ecs_id_t id, ecs_entity_t *first, ecs_entity_t *se
 
 const char *
 World_format_string(World_t *self, ecs_id_t id) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     ecs_entity_t entity = ecs_get_typeid(self->world, id);
     if (!entity)
         return NULL;
@@ -87,6 +83,8 @@ World_format_string(World_t *self, ecs_id_t id) {
 
 ecs_id_t
 World_valid_id(World_t *self, ecs_id_t id) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     if ((id
         && ecs_id_is_pair(id)
         && ecs_pair_first(self->world, id)
@@ -109,6 +107,8 @@ World_valid_id(World_t *self, ecs_id_t id) {
 
 ecs_id_t
 World_id_by_name(World_t *self, PyObject *value) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     const char *name = fc_as_utf8(value);
     if (!name)
         return 0;
@@ -127,6 +127,8 @@ World_id_by_name(World_t *self, PyObject *value) {
 
 ecs_entity_t
 World_valid_entity(World_t *self, ecs_entity_t entity) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     static const ecs_entity_t flags_mask = ~(ECS_ENTITY_MASK | ECS_GENERATION_MASK);
     if (!entity || (entity & flags_mask)) {
         PyErr_Format(PyExc_ValueError
@@ -149,6 +151,8 @@ World_valid_entity(World_t *self, ecs_entity_t entity) {
 
 ecs_entity_t
 World_entity_by_name(World_t *self, PyObject *value) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     const char *name = fc_as_utf8(value);
     if (!name)
         return 0;
@@ -175,6 +179,8 @@ World_entity_by_name(World_t *self, PyObject *value) {
 
 ecs_entity_t
 World_entity_by_index(World_t *self, PyObject *value) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     uint32_t id;
     if (PyLong_AsUInt32(value, &id))
         return 0;
@@ -193,6 +199,8 @@ World_entity_by_index(World_t *self, PyObject *value) {
 
 static ecs_id_t
 World_id_basic(World_t *self, PyObject *value) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     if (PyObject_TypeCheck(value, Entity_type)) {
         return to_Entity(self, (Entity_t *)value);
     } else if (Py_IsNone(value)) {
@@ -215,6 +223,8 @@ World_id_basic(World_t *self, PyObject *value) {
 
 ecs_id_t
 to_ID(World_t *self, PyObject *value) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     if (PyObject_TypeCheck(value, Value_type))
         return to_Value(self, (Value_t*)value);
 
@@ -260,6 +270,8 @@ bail:
 
 PyObject *
 ID_make(World_t *self, ecs_id_t id) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     if (!ecs_id_is_pair(id)) {
         if (id & ECS_ID_FLAGS_MASK)
             return PyErr_Format(PyExc_NotImplementedError
@@ -838,6 +850,8 @@ World_query(World_t *self, PyObject *arg) {
 
 int
 World_lookup_entity(World_t *self, PyObject *key, ecs_entity_t *result) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     if (PyObject_TypeCheck(key, Entity_type)) {
         *result = 0;
         return World_has_Entity(self, (Entity_t *)key);
@@ -910,12 +924,16 @@ World_each(World_t *self, PyObject *value) {
 
 void
 World_pin(World_t *self) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     if (1==ecs_os_ainc(&self->pins))
         ecs_readonly_begin(self->world, false);
 }
 
 void
 World_unpin(World_t *self) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     assert(World_pinned(self));
     if (!ecs_os_adec(&self->pins))
         ecs_readonly_end(self->world);
@@ -923,11 +941,15 @@ World_unpin(World_t *self) {
 
 bool
 World_pinned(World_t *self) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     return !!self->pins;
 }
 
 bool
 World_mutable(World_t *self) {
+    assert(PyObject_TypeCheck((PyObject *)self, World_type));
+
     if (!self->pins)
         return true;
 

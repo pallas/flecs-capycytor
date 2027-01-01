@@ -6,6 +6,7 @@
 #include <assert.h>
 
 #include "entity.h"
+#include "world.h"
 #include "x-flecs.h"
 
 PyTypeObject *Value_type = NULL;
@@ -18,6 +19,8 @@ typedef struct Value_t {
 
 Value_t *
 Value_make(Entity_t *relation, uint32_t value) {
+    assert(PyObject_TypeCheck((PyObject *)relation, Entity_type));
+
     Value_t *self = (Value_t *)PyType_GenericAlloc(Value_type, 0);
     if (!self)
         return NULL;
@@ -40,20 +43,14 @@ Value_dealloc(Value_t *self) {
 
 ecs_id_t
 to_Value(World_t *world, Value_t *self) {
-    if (!self || !PyObject_TypeCheck((PyObject *)self, Value_type)) {
-        PyErr_Format(PyExc_TypeError
-            , "Expected %N, got %R"
-            , Value_type
-            , (PyObject *)self
-            );
-        return 0;
-    }
+    assert(!world || PyObject_TypeCheck((PyObject *)world, World_type));
+    assert(PyObject_TypeCheck((PyObject *)self, Value_type));
 
     ecs_entity_t relation = to_Entity(world, self->relation);
-    return relation
-        ? ecs_value_pair(relation, self->value)
-        : 0
-        ;
+    if (relation)
+        return ecs_value_pair(relation, self->value);
+
+    return 0;
 }
 
 static PyObject *
@@ -68,8 +65,9 @@ Value_G_value(Value_t *self, void *unused) {
 
 static PyObject*
 Value_richcompare(Value_t *l, Value_t *r, int op) {
+    assert(PyObject_TypeCheck((PyObject *)l, Value_type));
     if ((false
-        || !PyObject_TypeCheck((PyObject *)l, Value_type)
+        /* || !PyObject_TypeCheck((PyObject *)l, Value_type) */
         || !PyObject_TypeCheck((PyObject *)r, Value_type)
         )) Py_RETURN_NOTIMPLEMENTED;
 

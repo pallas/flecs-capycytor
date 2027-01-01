@@ -20,14 +20,8 @@ typedef struct Query_t {
 
 ecs_query_t *
 to_Query(World_t *world, Query_t *self) {
-    if (!self || !PyObject_TypeCheck((PyObject *)self, Query_type)) {
-        PyErr_Format(PyExc_TypeError
-            , "Expected %N, got %R"
-            , Query_type
-            , (PyObject *)self
-            );
-        return NULL;
-    }
+    assert(!world || PyObject_TypeCheck((PyObject *)world, World_type));
+    assert(PyObject_TypeCheck((PyObject *)self, Query_type));
 
     if (world && !Py_Is((PyObject *)world, (PyObject *)self->world)) {
         PyErr_Format(PyExc_ValueError
@@ -44,6 +38,8 @@ to_Query(World_t *world, Query_t *self) {
 
 Query_t*
 Query_make(World_t *world, ecs_query_t *query) {
+    assert(PyObject_TypeCheck((PyObject *)world, World_type));
+
     Query_t *self = (Query_t *)PyType_GenericAlloc(Query_type, 0);
     if (!self)
         return NULL;

@@ -23,6 +23,8 @@ Buffer_make_dense(World_t *world,
         void *data, Py_ssize_t size, Py_ssize_t count,
         bool readonly, const char *format) {
 
+    assert(PyObject_TypeCheck((PyObject *)world, World_type));
+
     Buffer_t *self = (Buffer_t *)PyType_GenericAlloc(Buffer_type, 0);
     if (!self)
         return NULL;
@@ -55,6 +57,8 @@ Buffer_make_shared(World_t *world,
         void *data, Py_ssize_t size, Py_ssize_t count,
         bool readonly, const char *format) {
 
+    assert(PyObject_TypeCheck((PyObject *)world, World_type));
+
     Buffer_t *self = (Buffer_t *)PyType_GenericAlloc(Buffer_type, 0);
     if (!self)
         return NULL;
@@ -86,6 +90,8 @@ PyObject*
 Buffer_make_sparse(World_t *world,
         void **rows[], Py_ssize_t size, Py_ssize_t count,
         bool readonly, const char *format) {
+
+    assert(PyObject_TypeCheck((PyObject *)world, World_type));
 
     Buffer_t *self = (Buffer_t *)PyType_GenericAlloc(Buffer_type, count);
     if (!self)
