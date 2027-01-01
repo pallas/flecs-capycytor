@@ -589,7 +589,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
             , opts.parent
             , opts.childof
             );
-    } else if ((opts.parent || opts.childof) && !Py_IsNone(opts.parent)) {
+    } else if (opts.parent && !Py_IsNone(opts.parent)) {
         switch (World_lookup_entity(self, opts.parent, &parent)) {
         case 0: return fc_key_error(opts.parent);
         case -1: return NULL;
@@ -598,7 +598,15 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         }
         if (!parent)
             parent = to_Entity(NULL, (Entity_t *)opts.parent);
-
+    } else if (opts.childof && !Py_IsNone(opts.childof)) {
+        switch (World_lookup_entity(self, opts.childof, &parent)) {
+        case 0: return fc_key_error(opts.childof);
+        case -1: return NULL;
+        default: Py_UNREACHABLE();
+        case 1: break;
+        }
+        if (!parent)
+            parent = to_Entity(NULL, (Entity_t *)opts.childof);
     } else if (!opts.parent && !opts.childof) {
         parent = ecs_get_scope(self->world);
     }
