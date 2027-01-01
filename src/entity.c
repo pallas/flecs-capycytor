@@ -787,7 +787,9 @@ Entity_pair(Entity_t *self, PyObject *value) {
     if (!other)
         return NULL;
 
-    return (PyObject *)Pair_make(self, other);
+    Pair_t *pair = Pair_make(self, other);
+    Py_DECREF(other);
+    return (PyObject *)pair;
 }
 
 static PyObject *
