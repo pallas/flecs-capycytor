@@ -256,4 +256,12 @@ def test_query_binding_errors(world, entities):
     with pytest.raises(KeyError):
         q(x="q")
 
+
+def test_reentrancy(query_all):
+    for e in query_all:
+        print(e)
+
+    it = iter(query_all)
+    it.batch(lambda *fields: list(it))
+
 #

@@ -307,7 +307,7 @@ Iter_batch(Iter_t *self, PyObject *callee) {
             );
 
     PyObject *argv[FLECS_TERM_COUNT_MAX];
-    while (self->iter.next && ecs_iter_next(&self->iter)) {
+    while (self->owner && self->iter.next && ecs_iter_next(&self->iter)) {
         ++self->batch;
 
         for (int i = 0 ; i < self->iter.field_count ; ++i) {
