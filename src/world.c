@@ -589,12 +589,8 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
             , opts.parent
             , opts.childof
             );
-    } else if (opts.parent && !Py_IsNone(opts.parent)) {
+    } else if ((opts.parent || opts.childof) && !Py_IsNone(opts.parent)) {
         parent = to_Entity(self, (Entity_t *)opts.parent);
-        if (!parent)
-            return NULL;
-    } else if (opts.childof && !Py_IsNone(opts.childof)) {
-        parent = to_Entity(self, (Entity_t *)opts.childof);
         if (!parent)
             return NULL;
     } else if (!opts.parent && !opts.childof) {
