@@ -1107,7 +1107,7 @@ World_tags(World_t *self, PyObject *args) {
     Py_ssize_t count = PyTuple_Size(args);
 
     for (Py_ssize_t i = 0; i < count; i++) {
-        PyObject *item = PyObject_Str(PyTuple_GetItem(args, i));
+        PyObject *item = PyTuple_GetItem(args, i);
         if (!item || !fc_as_utf8(item))
             return NULL;
     }
