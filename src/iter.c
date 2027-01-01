@@ -310,7 +310,8 @@ Iter_batch(Iter_t *self, PyObject *callee) {
     while (self->owner && self->iter.next && ecs_iter_next(&self->iter)) {
         ++self->batch;
 
-        for (int i = 0 ; i < self->iter.field_count ; ++i) {
+        int8_t count = self->iter.field_count;
+        for (int i = 0 ; i < count ; ++i) {
             argv[i] = Iter_field(self->world, self, i);
             if (!argv[i]) {
                 while (i)
@@ -319,9 +320,9 @@ Iter_batch(Iter_t *self, PyObject *callee) {
             }
         }
 
-        PyObject *result = PyObject_Vectorcall(callee, argv, self->iter.field_count, NULL);
+        PyObject *result = PyObject_Vectorcall(callee, argv, count, NULL);
 
-        for (int i = 0 ; i < self->iter.field_count ; ++i)
+        for (int i = 0 ; i < count ; ++i)
             Py_DECREF(argv[i]);
 
         if (!result)
