@@ -208,15 +208,16 @@ def test_duplicate_versioned(world):
 
 
 def test_create_low_id(world):
+    x = world.entity()
     a = world.entity(id="low")
-    b = world.entity(id="low")
+    b = world.entity(layout=(1,1))
     c = world.entity()
 
     assert a.alive
     assert b.alive
     assert a.id != b.id
-    assert a.id < c.id
-    assert b.id < c.id
+    assert a.id < x.id < c.id
+    assert b.id < x.id < c.id
 
 
 @pytest.mark.parametrize("id", (

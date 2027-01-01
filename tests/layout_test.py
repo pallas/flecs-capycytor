@@ -137,8 +137,8 @@ def test_inherited_data(world, entities):
 
 
 def test_numpy_batches(world, entities):
-    position = world.entity("Position", id="low", layout=("2f", 4))
-    velocity = world.entity("Velocity", id="low", layout=("2f", 4))
+    position = world.entity("Position", layout=("2f", 4))
+    velocity = world.entity("Velocity", layout=("2f", 4))
 
     for i in range(10000):
         e = world.entity()
@@ -163,8 +163,8 @@ def test_numpy_batches(world, entities):
 
 
 def test_numpy_shared_buffer(world, entities):
-    position = world.entity("Position", id="low", layout=("2f", 4))
-    velocity = world.entity("Velocity", id="low", layout=("2f", 4))
+    position = world.entity("Position", layout=("2f", 4))
+    velocity = world.entity("Velocity", layout=("2f", 4))
 
     for i in range(10000):
         e = world.entity()

@@ -765,6 +765,9 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
     if (opts.layout && !Parse_layout(opts.layout, &size, &alignment, &format))
             return NULL;
 
+    if (opts.layout && !opts.id)
+        low_id = true;
+
     if (entity) {
         ecs_make_alive(self->world, entity);
         if (!ecs_is_alive(self->world, entity))
