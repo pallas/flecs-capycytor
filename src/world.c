@@ -65,7 +65,7 @@ World_get_pair(World_t *self, ecs_id_t id, ecs_entity_t *first, ecs_entity_t *se
 }
 
 const char *
-World_format_string(World_t *self, ecs_id_t id) {
+World_format_string(const World_t *self, ecs_id_t id) {
     assert(PyObject_TypeCheck((PyObject *)self, World_type));
 
     ecs_entity_t entity = ecs_get_typeid(self->world, id);

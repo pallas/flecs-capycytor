@@ -28,6 +28,6 @@ ecs_entity_t World_valid_entity(World_t *self, ecs_entity_t entity);
 ecs_entity_t World_entity_by_name(World_t *self, PyObject *value);
 ecs_entity_t World_entity_by_index(World_t *self, PyObject *value);
 
-const char *World_format_string(World_t *self, ecs_id_t id);
+const char *World_format_string(const World_t *self, ecs_id_t id);
 
 #endif//FC_WORLD_H
