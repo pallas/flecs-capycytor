@@ -340,6 +340,17 @@ bail:
     return NULL;
 }
 
+static int
+Iter_bool(Iter_t *self) {
+    bool truthiness = self->owner
+        ? ecs_iter_is_true(&self->iter)
+        : false
+        ;
+    Py_CLEAR(self->owner); /* already fini */
+    Iter_reset(self);
+    return truthiness;
+}
+
 static PyMethodDef Iter_methods[] = {
     { "batch", (PyCFunction)Iter_batch, METH_O },
     { NULL },
@@ -358,6 +369,7 @@ static /* const */ PySlot Iter_slots[] = {
     PySlot_SIZE(Py_tp_basicsize, sizeof(Iter_t)),
     PySlot_UINT64(Py_tp_flags, Py_TPFLAGS_DEFAULT | Py_TPFLAGS_DISALLOW_INSTANTIATION),
     PySlot_FUNC(Py_tp_dealloc, (void (*)(void))Iter_dealloc),
+    PySlot_FUNC(Py_nb_bool, (void (*)(void))Iter_bool),
     PySlot_FUNC(Py_mp_subscript, (void (*)(void))Iter_subscript),
     PySlot_FUNC(Py_tp_iternext, (void (*)(void))Iter_iternext),
     PySlot_FUNC(Py_tp_iter, PyObject_SelfIter),

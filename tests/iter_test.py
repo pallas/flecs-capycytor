@@ -266,7 +266,6 @@ def test_iter_getter_state(world, entities, attr):
     e.add(t)
 
     it = iter(world.query("t"))
-    assert it
 
     with pytest.raises(ValueError):
         getattr(it, attr)
