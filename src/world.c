@@ -553,6 +553,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         "parent",
         "childof",
         "components",
+        "bases",
         "alias",
         "symbol",
         "enabled",
@@ -566,6 +567,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         PyObject *parent;
         PyObject *childof;
         PyObject *components;
+        PyObject *bases;
         PyObject *alias;
         PyObject *symbol;
         PyObject *enabled;
@@ -573,12 +575,13 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
     } opts = { NULL };
 
     if (!PyArg_ParseTupleAndKeywords(
-        args, kwargs, "|O$OOOOOOOO:entity", keywords
+        args, kwargs, "|O$OOOOOOOOO:entity", keywords
         , &opts.name
         , &opts.id
         , &opts.parent
         , &opts.childof
         , &opts.components
+        , &opts.bases
         , &opts.alias
         , &opts.symbol
         , &opts.enabled
@@ -811,6 +814,7 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
         ecs_set_symbol(self->world, entity, symbol);
 
     PyObject *iter = NULL;
+
     if (opts.components) {
         iter = PyObject_GetIter(opts.components);
         if (!iter)
@@ -840,6 +844,34 @@ World_entity(World_t *self, PyObject *args, PyObject *kwargs) {
 
         if (PyErr_Occurred() || !World_valid_entity(self, entity))
             goto bail;
+
+        Py_CLEAR(iter);
+    }
+
+    if (opts.bases) {
+        iter = PyObject_GetIter(opts.bases);
+        if (!iter)
+            goto bail;
+
+        PyObject *item;
+        while ((item = PyIter_Next(iter))) {
+            ecs_entity_t base;
+            int result = World_lookup_entity(self, item, &base);
+
+            Py_DECREF(item);
+
+            switch (result) {
+            case 0: fc_key_error(item); /* fallthrough */
+            case -1: goto bail;
+            default: Py_UNREACHABLE();
+            case 1: break;
+            }
+
+            if (!base)
+                base = to_Entity(NULL, (Entity_t *)item);
+
+            ecs_add_pair(self->world, entity, EcsIsA, base);
+        }
 
         Py_CLEAR(iter);
     }
