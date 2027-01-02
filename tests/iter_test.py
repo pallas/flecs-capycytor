@@ -165,7 +165,7 @@ def test_iter_var_errors(world, entities):
         it["_x"]
 
     with pytest.raises(TypeError):
-        it[0]
+        it[3.1415]
 
     with pytest.raises(StopIteration):
         next(it)

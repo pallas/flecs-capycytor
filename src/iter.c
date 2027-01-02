@@ -207,9 +207,51 @@ Iter_subscript(Iter_t *self, PyObject *key) {
 
     assert(0 < self->row && self->row <= (self->iter.count ? self->iter.count : 1));
 
+    if (PyIndex_Check(key)) {
+        Py_ssize_t index = PyNumber_AsSsize_t(key, PyExc_IndexError);
+        if (index == -1 && PyErr_Occurred())
+            return NULL;
+
+        int8_t count = self->iter.field_count;
+        if (index < 0)
+            index += count;
+
+        if (index < 0 || index >= count)
+            return PyErr_Format(PyExc_IndexError
+                , "Index %R out of range"
+                , key
+                );
+
+        if (!ecs_field_is_set(&self->iter, index))
+            Py_RETURN_NONE;
+
+        size_t size = ecs_field_size(&self->iter, index);
+        if (!size)
+            Py_RETURN_NONE;
+
+        ecs_entity_t source = ecs_field_src(&self->iter, index);
+        if (!source && self->iter.count)
+            source = self->iter.entities[self->row - 1];
+        else if (!source)
+            Py_RETURN_NONE;
+
+        ecs_id_t field = ecs_field_id(&self->iter, index);
+        const void *data = ecs_get_id(self->iter.world, source, field);
+        if (!data)
+            Py_RETURN_NONE;
+
+        return Buffer_make_dense(self->world
+            , (void *)data
+            , (Py_ssize_t)size
+            , 1 /* records */
+            , ecs_field_is_readonly(&self->iter, index)
+            , World_format_string(self->world, field)
+            );
+    }
+
     if (!PyUnicode_Check(key))
         return PyErr_Format(PyExc_TypeError
-            , "Expected str, got %R"
+            , "Expected str | int, got %R"
             , key
             );
 
