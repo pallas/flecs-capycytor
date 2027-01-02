@@ -51,8 +51,8 @@ class Velocity(NativeEndianCDataMixIn):
         return (ct.sizeof(ctype), ct.alignment(ctype))
 
 with fc.World() as world:
-    position = world.entity("Position", id="low", layout=Position.layout())
-    velocity = world.entity("Velocity", id="low", layout=Velocity.layout())
+    position = world.entity("Position", layout=Position.layout())
+    velocity = world.entity("Velocity", layout=Velocity.layout())
     human, eats, apples = world.tags("Human", "Eats", "Apples")
 
     bob = world.entity("Bob", components=(position, velocity, eats.pair(apples),))

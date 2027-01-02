@@ -35,7 +35,7 @@ class Position(NativeEndianCDataMixIn):
         return (ct.sizeof(ctype), ct.alignment(ctype))
 
 with fc.World() as world:
-    position = world.entity("Position", id="low", layout=Position.layout())
+    position = world.entity("Position", layout=Position.layout())
 
     bob = world.entity("Bob", components=world.tags("Walking"))
 

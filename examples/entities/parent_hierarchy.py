@@ -45,7 +45,7 @@ class Position(NativeEndianCDataMixIn):
         })
 
 with fc.World() as world:
-    position = world.entity("Position", id="low", layout=Position.layout())
+    position = world.entity("Position", layout=Position.layout())
     star, planet, moon = world.tags("Star", "Planet", "Moon")
 
     sun = world.entity("Sun", components=(star, position))
