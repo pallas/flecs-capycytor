@@ -820,7 +820,7 @@ Entity_values(Entity_t *self, PyObject *value) {
     }
 
     if (!relation)
-        relation = to_Entity(self->world, (Entity_t *)value);
+        relation = to_Entity(NULL, (Entity_t *)value);
 
     world = ecs_get_world(world);
 

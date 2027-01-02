@@ -192,7 +192,7 @@ Query_call(Query_t *self, PyObject *args, PyObject *kwargs) {
         }
 
         if (!val)
-            val = to_Entity(self->world, (Entity_t *)value);
+            val = to_Entity(NULL, (Entity_t *)value);
 
         if (!val)
             goto bail;
